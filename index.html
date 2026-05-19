@@ -392,6 +392,25 @@ tr:hover td { background: rgba(255,255,255,.02); }
 </head>
 <body>
 
+<div id="webLoginOverlay" style="display:none; position:fixed; inset:0; bg:#0a0f1e; background:rgba(10,15,30,0.98); z-index:99999; align-items:center; justify-content:center;">
+  <div class="card" style="width:100%; max-width:360px; padding:24px; border:1px solid var(--border);">
+    <div style="text-align:center; margin-bottom:20px;">
+      <div class="logo-icon" style="margin:0 auto 10px; width:45px; height:45px; font-size:24px;">🔒</div>
+      <h2 style="font-size:18px; font-weight:700;">ប្រព័ន្ធគ្រប់គ្រងវត្តមាន</h2>
+      <p style="font-size:11px; color:var(--text3); margin-top:4px;">សូមបញ្ចូលគណនីដើម្បីបន្តទៅកាន់ Web Browser</p>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Staff ID</label>
+      <input type="text" class="form-control" id="loginStaffId" placeholder="ឧទាហរណ៍៖ EMP001">
+    </div>
+    <div class="form-group" style="margin-bottom:20px;">
+      <label class="form-label">Password</label>
+      <input type="password" class="form-control" id="loginPassword" placeholder="••••••••">
+    </div>
+    <button class="btn btn-primary btn-block" onclick="submitWebLogin()">🔓 ចូលប្រើប្រាស់</button>
+  </div>
+</div>
+
 <div class="toast-container" id="toastContainer"></div>
 
 <div class="app-header">
@@ -1354,22 +1373,92 @@ function openAddEmployee() { openModal('modalEmployee'); }
 function openAddBranch() { openModal('modalBranch'); }
 
 // ── INITIALIZATION ENTRYPOINT ──
+// async function init() {
+//   initTelegramContext();
+//   updateClock();
+  
+//   // កំណត់តម្លៃថ្ងៃខែបច្ចុប្បន្នលើទំព័រ Filter
+//   document.getElementById('attFilterDate').value = new Date().toISOString().split('T')[0];
+  
+//   toast("🔄 កំពុងទាញទិន្នន័យពី Cloud Sheet...", "info");
+//   await syncWithServer("getData"); // ទាញយកទិន្នន័យដំបូងបង្អស់ពី Backend
+  
+//   updateUIForRole();
+//   loadDashboard();
+//   refreshGPS();
+// }
+// ✅ មុខងារ init() ថ្មីសម្រាប់ Production
 async function init() {
   initTelegramContext();
   updateClock();
   
-  // កំណត់តម្លៃថ្ងៃខែបច្ចុប្បន្នលើទំព័រ Filter
   document.getElementById('attFilterDate').value = new Date().toISOString().split('T')[0];
-  
-  toast("🔄 កំពុងទាញទិន្នន័យពី Cloud Sheet...", "info");
-  await syncWithServer("getData"); // ទាញយកទិន្នន័យដំបូងបង្អស់ពី Backend
-  
-  updateUIForRole();
-  loadDashboard();
-  refreshGPS();
-}
 
+  // ពិនិត្យលក្ខខណ្ឌ៖ បើបើកលើ Telegram គឺឱ្យ Auto-login ហៅយកទិន្នន័យហ្មង
+  if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) {
+    toast("🔄 កំពុងភ្ជាប់តាម Telegram...", "info");
+    await syncWithServer("getData");
+    updateUIForRole();
+    loadDashboard();
+    refreshGPS();
+  } else {
+    // បើបើកលើ Web Browser ធម្មតា ត្រូវបង្ហាញផ្ទាំង Login ជាមុនសិន
+    document.getElementById('webLoginOverlay').style.display = 'flex';
+  }
+}
 init();
+// មុខងារហៅទៅ Backend ពេលចុចប៊ូតុង Login លើ Browser
+async function submitWebLogin() {
+  const staffId = document.getElementById('loginStaffId').value;
+  const password = document.getElementById('loginPassword').value;
+
+  if (!staffId || !password) {
+    toast("សូមបំពេញ Staff ID និង Password!", "error");
+    return;
+  }
+
+  toast("🔄 កំពុងផ្ទៀងផ្ទាត់គណនី...", "info");
+
+  try {
+    const response = await fetch(GAS_API_URL, {
+      method: "POST",
+      mode: "cors",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({
+        action: "webLogin",
+        clientTelegramId: "via_web_browser", // កំណត់សម្គាល់ការចូលតាម Web
+        staffId: staffId,
+        password: password
+      })
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      toast("🔓 ស្វាគមន៍! ចូលប្រើប្រាស់ជោគជ័យ", "success");
+      
+      // រក្សាទុកទិន្នន័យដែលទាញបានពី Server ចូលក្នុង App State
+      APP_STATE.employees = result.state.employees || [];
+      APP_STATE.branches = result.state.branches || [];
+      APP_STATE.attendance = result.state.attendance || [];
+      APP_STATE.leaves = result.state.leaves || [];
+      APP_STATE.currentUser = result.user; // យក Profile បុគ្គលិកដែលបាន Login
+
+      // បិទផ្ទាំង Login Overlay វិញ
+      document.getElementById('webLoginOverlay').style.display = 'none';
+
+      // បើកដំណើរការ UI ប្រព័ន្ធទាំងមូល
+      updateUIForRole();
+      loadDashboard();
+      refreshGPS();
+    } else {
+      toast(result.message, "error");
+    }
+  } catch (error) {
+    console.error(error);
+    toast("❌ មានបញ្ហាភ្ជាប់ទៅកាន់ Server", "error");
+  }
+}
 </script>
 </body>
 </html>
