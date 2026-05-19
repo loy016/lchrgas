@@ -1,366 +1,1679 @@
 <!DOCTYPE html>
-<html>
+<html lang="km">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>Telegram Attendance App</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>វត្តមាន | Attendance System</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
 <style>
+  :root {
+    --primary: #0A3D62;
+    --primary-light: #1565A0;
+    --accent: #00C9A7;
+    --accent2: #F7A928;
+    --danger: #E63946;
+    --warning: #FF9F43;
+    --success: #2ECC71;
+    --bg: #F0F4F8;
+    --card: #FFFFFF;
+    --text: #1A2B3C;
+    --text2: #5A7184;
+    --text3: #8FA3B3;
+    --border: #DCE8F0;
+    --shadow: 0 4px 24px rgba(10,61,98,0.10);
+    --shadow-sm: 0 2px 8px rgba(10,61,98,0.07);
+    --radius: 16px;
+    --radius-sm: 10px;
+    --header-h: 64px;
+    --nav-h: 68px;
+    --font-km: 'Kantumruy Pro', sans-serif;
+    --font-en: 'DM Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font-km); -webkit-font-smoothing: antialiased; }
+  body { display: flex; flex-direction: column; min-height: 100vh; overflow-x: hidden; }
 
-*{
-margin:0;
-padding:0;
-box-sizing:border-box;
-font-family:Arial;
-}
+  /* ===== SCROLLBAR ===== */
+  ::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
 
-body{
-background:#f4f7fb;
-padding:20px;
-}
+  /* ===== LOADING ===== */
+  #loading-screen { position: fixed; inset: 0; background: var(--primary); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 9999; transition: opacity .4s; }
+  .loader-logo { width: 72px; height: 72px; background: white; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 32px; margin-bottom: 20px; box-shadow: 0 8px 32px rgba(0,0,0,.2); animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.05);opacity:.85} }
+  .loader-text { color: white; font-size: 18px; font-weight: 600; letter-spacing: .5px; }
+  .loader-dots { display: flex; gap: 6px; margin-top: 16px; }
+  .loader-dots span { width: 8px; height: 8px; background: rgba(255,255,255,.5); border-radius: 50%; animation: dotbounce .9s ease-in-out infinite; }
+  .loader-dots span:nth-child(2){animation-delay:.15s} .loader-dots span:nth-child(3){animation-delay:.3s}
+  @keyframes dotbounce { 0%,100%{transform:translateY(0);opacity:.5} 50%{transform:translateY(-8px);opacity:1} }
 
-.card{
-background:white;
-padding:20px;
-border-radius:15px;
-margin-bottom:15px;
-box-shadow:0 2px 10px rgba(0,0,0,0.1);
-}
+  /* ===== HEADER ===== */
+  #app-header { height: var(--header-h); background: var(--primary); display: flex; align-items: center; justify-content: space-between; padding: 0 18px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 16px rgba(10,61,98,.18); }
+  .header-logo { display: flex; align-items: center; gap: 10px; }
+  .header-logo-icon { width: 36px; height: 36px; background: var(--accent); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .header-title { color: white; font-size: 16px; font-weight: 700; line-height: 1.2; }
+  .header-title span { display: block; font-size: 11px; font-weight: 400; opacity: .75; font-family: var(--font-en); }
+  .header-user { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .header-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: var(--primary); border: 2px solid rgba(255,255,255,.3); }
+  .header-user-info { display: none; }
+  @media(min-width:400px) { .header-user-info { display: block; } .header-user-name { color: white; font-size: 13px; font-weight: 600; } .header-user-role { color: rgba(255,255,255,.65); font-size: 11px; font-family: var(--font-en); } }
+  .logout-btn { background: rgba(255,255,255,.15); border: none; color: white; padding: 6px 12px; border-radius: 8px; font-size: 12px; cursor: pointer; font-family: var(--font-km); font-weight: 500; transition: background .2s; }
+  .logout-btn:hover { background: rgba(255,255,255,.25); }
 
-input,select,button,textarea{
-width:100%;
-padding:12px;
-margin-top:10px;
-border-radius:10px;
-border:1px solid #ddd;
-}
+  /* ===== NAV ===== */
+  #bottom-nav { height: var(--nav-h); background: var(--card); border-top: 1.5px solid var(--border); display: flex; align-items: stretch; position: fixed; bottom: 0; left: 0; right: 0; z-index: 100; box-shadow: 0 -4px 20px rgba(10,61,98,.08); }
+  .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; transition: all .2s; border: none; background: none; color: var(--text3); padding: 8px 0; position: relative; }
+  .nav-item.active { color: var(--primary); }
+  .nav-item.active::after { content:''; position:absolute; top:0; left:50%; transform:translateX(-50%); width:36px; height:3px; background:var(--accent); border-radius:0 0 4px 4px; }
+  .nav-icon { font-size: 20px; transition: transform .2s; }
+  .nav-item.active .nav-icon { transform: scale(1.15); }
+  .nav-label { font-size: 10px; font-weight: 600; letter-spacing: .3px; }
+  .nav-badge { position: absolute; top: 8px; right: calc(50% - 16px); background: var(--danger); color: white; font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 99px; font-family: var(--font-en); min-width: 16px; text-align: center; }
 
-button{
-background:#1e88e5;
-color:white;
-font-weight:bold;
-border:none;
-cursor:pointer;
-}
+  /* ===== MAIN CONTENT ===== */
+  #main-content { flex: 1; padding: 16px 14px; padding-bottom: calc(var(--nav-h) + 16px); overflow-y: auto; }
+  .page { display: none; animation: fadeUp .3s ease; }
+  .page.active { display: block; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
 
-button:hover{
-background:#1565c0;
-}
+  /* ===== CARDS ===== */
+  .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 16px; margin-bottom: 14px; border: 1.5px solid var(--border); }
+  .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .card-title { font-size: 15px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .card-title-icon { width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+  .card-action { font-size: 12px; color: var(--primary-light); font-weight: 600; cursor: pointer; font-family: var(--font-en); }
 
-h2{
-margin-bottom:15px;
-}
+  /* ===== STAT GRID ===== */
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .stat-card { background: var(--card); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow-sm); border: 1.5px solid var(--border); position: relative; overflow: hidden; }
+  .stat-card::before { content:''; position:absolute; top:-20px; right:-20px; width:70px; height:70px; border-radius:50%; opacity:.08; }
+  .stat-card.blue::before{background:var(--primary)} .stat-card.green::before{background:var(--success)} .stat-card.orange::before{background:var(--warning)} .stat-card.red::before{background:var(--danger)}
+  .stat-val { font-size: 28px; font-weight: 700; line-height: 1; margin-bottom: 4px; font-family: var(--font-en); }
+  .stat-card.blue .stat-val{color:var(--primary)} .stat-card.green .stat-val{color:var(--success)} .stat-card.orange .stat-val{color:var(--warning)} .stat-card.red .stat-val{color:var(--danger)}
+  .stat-label { font-size: 11px; color: var(--text2); font-weight: 500; }
+  .stat-icon { font-size: 22px; margin-bottom: 8px; }
 
-.table{
-overflow:auto;
-}
+  /* ===== SECTION TITLE ===== */
+  .section-title { font-size: 14px; font-weight: 700; color: var(--text); margin: 18px 0 10px; display: flex; align-items: center; gap: 8px; }
+  .section-title::after { content:''; flex:1; height:1.5px; background:var(--border); }
 
-table{
-width:100%;
-border-collapse:collapse;
-}
+  /* ===== FORM ===== */
+  .form-group { margin-bottom: 14px; }
+  .form-label { font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 6px; display: block; letter-spacing: .3px; }
+  .form-control { width: 100%; padding: 11px 14px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; font-family: var(--font-km); color: var(--text); background: var(--bg); transition: border-color .2s, box-shadow .2s; outline: none; }
+  .form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(10,61,98,.1); background: white; }
+  select.form-control { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235A7184' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-table th,table td{
-border:1px solid #ddd;
-padding:10px;
-font-size:12px;
-}
+  /* ===== BUTTONS ===== */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 20px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; font-family: var(--font-km); cursor: pointer; border: none; transition: all .2s; white-space: nowrap; }
+  .btn-primary { background: var(--primary); color: white; box-shadow: 0 4px 16px rgba(10,61,98,.25); }
+  .btn-primary:hover, .btn-primary:active { background: var(--primary-light); transform: translateY(-1px); }
+  .btn-success { background: var(--success); color: white; box-shadow: 0 4px 16px rgba(46,204,113,.25); }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-warning { background: var(--warning); color: white; }
+  .btn-outline { background: white; color: var(--primary); border: 1.5px solid var(--border); }
+  .btn-outline:hover { border-color: var(--primary); }
+  .btn-accent { background: var(--accent); color: var(--primary); font-weight: 700; box-shadow: 0 4px 16px rgba(0,201,167,.3); }
+  .btn-block { width: 100%; }
+  .btn-sm { padding: 7px 14px; font-size: 12px; border-radius: 8px; }
+  .btn-icon { width: 36px; height: 36px; padding: 0; border-radius: 10px; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; transform: none !important; }
+  .btn-group { display: flex; gap: 8px; }
 
-.success{
-color:green;
-}
+  /* ===== TABLE ===== */
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: var(--radius-sm); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 500px; }
+  thead th { background: var(--primary); color: white; padding: 10px 12px; text-align: left; font-weight: 600; font-size: 12px; white-space: nowrap; }
+  thead th:first-child { border-radius: 10px 0 0 0; } thead th:last-child { border-radius: 0 10px 0 0; }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background .15s; }
+  tbody tr:hover { background: rgba(10,61,98,.03); }
+  tbody td { padding: 10px 12px; color: var(--text); vertical-align: middle; }
+  tbody td:first-child { font-weight: 600; }
 
-.error{
-color:red;
-}
+  /* ===== BADGE ===== */
+  .badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 600; font-family: var(--font-en); white-space: nowrap; }
+  .badge-success { background: rgba(46,204,113,.12); color: #1a9950; }
+  .badge-danger { background: rgba(230,57,70,.1); color: var(--danger); }
+  .badge-warning { background: rgba(255,159,67,.12); color: #c97a10; }
+  .badge-info { background: rgba(10,61,98,.1); color: var(--primary); }
+  .badge-neutral { background: var(--bg); color: var(--text2); border: 1px solid var(--border); }
 
-.nav{
-display:flex;
-gap:10px;
-margin-bottom:15px;
-}
+  /* ===== AVATAR LIST ===== */
+  .user-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .user-row:last-child { border-bottom: none; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; flex-shrink: 0; }
+  .avatar-sm { width: 32px; height: 32px; font-size: 12px; border-radius: 8px; }
+  .user-info { flex: 1; min-width: 0; }
+  .user-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .user-sub { font-size: 11px; color: var(--text3); font-family: var(--font-en); }
 
-.nav button{
-flex:1;
-}
+  /* ===== TIMELINE ===== */
+  .timeline { padding-left: 20px; border-left: 2px solid var(--border); }
+  .tl-item { position: relative; padding: 0 0 16px 20px; }
+  .tl-item::before { content:''; position:absolute; left:-7px; top:4px; width:12px; height:12px; border-radius:50%; background:var(--accent); border:2px solid white; box-shadow:0 0 0 2px var(--accent); }
+  .tl-item.danger::before { background:var(--danger); box-shadow:0 0 0 2px var(--danger); }
+  .tl-item.warning::before { background:var(--warning); box-shadow:0 0 0 2px var(--warning); }
+  .tl-time { font-size: 11px; color: var(--text3); font-family: var(--font-en); margin-bottom: 3px; }
+  .tl-text { font-size: 13px; color: var(--text); font-weight: 500; }
 
-.hidden{
-display:none;
-}
+  /* ===== SCAN AREA ===== */
+  .scan-card { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%); border-radius: var(--radius); padding: 24px 20px; color: white; text-align: center; margin-bottom: 14px; position: relative; overflow: hidden; }
+  .scan-card::before { content:''; position:absolute; top:-40px; right:-40px; width:160px; height:160px; background:rgba(255,255,255,.06); border-radius:50%; }
+  .scan-card::after { content:''; position:absolute; bottom:-60px; left:-30px; width:180px; height:180px; background:rgba(0,201,167,.08); border-radius:50%; }
+  .scan-time { font-size: 40px; font-weight: 700; font-family: var(--font-en); line-height: 1; letter-spacing: -1px; }
+  .scan-date { font-size: 14px; opacity: .8; margin-bottom: 20px; }
+  .scan-btn-wrap { position: relative; z-index: 1; }
+  .scan-btn { background: var(--accent); color: var(--primary); border: none; border-radius: 99px; padding: 14px 36px; font-size: 16px; font-weight: 700; font-family: var(--font-km); cursor: pointer; box-shadow: 0 8px 24px rgba(0,201,167,.35); transition: all .2s; letter-spacing: .3px; }
+  .scan-btn:hover { transform: scale(1.04); box-shadow: 0 12px 32px rgba(0,201,167,.4); }
+  .scan-btn:active { transform: scale(0.97); }
+  .scan-status { margin-top: 12px; font-size: 12px; opacity: .75; }
+  .gps-info { background: rgba(255,255,255,.1); border-radius: 8px; padding: 8px 12px; margin-top: 12px; font-size: 12px; display: flex; align-items: center; gap: 6px; }
 
+  /* ===== LEAVE REQUEST ===== */
+  .leave-type-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 14px; }
+  .leave-type-btn { background: var(--bg); border: 1.5px solid var(--border); border-radius: var(--radius-sm); padding: 10px 8px; text-align: center; cursor: pointer; transition: all .2s; font-size: 11px; font-family: var(--font-km); font-weight: 600; color: var(--text2); }
+  .leave-type-btn.selected { background: var(--primary); color: white; border-color: var(--primary); }
+  .leave-type-icon { font-size: 20px; display: block; margin-bottom: 4px; }
+  .days-calc { background: linear-gradient(135deg, var(--accent) 0%, #00b894 100%); border-radius: var(--radius-sm); padding: 12px 16px; color: var(--primary); font-weight: 700; font-size: 15px; text-align: center; margin-bottom: 14px; }
+  .approver-chain { background: var(--bg); border-radius: var(--radius-sm); padding: 12px; border: 1.5px solid var(--border); margin-bottom: 14px; }
+  .approver-step { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+  .approver-step-num { width: 24px; height: 24px; background: var(--primary); color: white; border-radius: 50%; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-family: var(--font-en); }
+  .approver-step-info { font-size: 12px; color: var(--text); }
+  .approver-step-role { font-size: 11px; color: var(--text3); }
+
+  /* ===== LOGIN ===== */
+  #login-page { position: fixed; inset: 0; background: linear-gradient(160deg, var(--primary) 0%, #0d2f4f 60%, #051929 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; z-index: 500; }
+  .login-logo { width: 80px; height: 80px; background: white; border-radius: 22px; display: flex; align-items: center; justify-content: center; font-size: 38px; margin-bottom: 24px; box-shadow: 0 8px 32px rgba(0,0,0,.3); animation: pulse 2s ease-in-out infinite; }
+  .login-title { color: white; font-size: 24px; font-weight: 700; text-align: center; margin-bottom: 8px; }
+  .login-sub { color: rgba(255,255,255,.6); font-size: 14px; text-align: center; margin-bottom: 32px; font-family: var(--font-en); }
+  .login-card { background: white; border-radius: 20px; padding: 24px; width: 100%; max-width: 380px; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+  .login-card .form-control { background: var(--bg); }
+  .tg-login-btn { background: #0088cc; color: white; border: none; border-radius: 12px; padding: 14px; width: 100%; font-size: 14px; font-weight: 700; font-family: var(--font-km); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; transition: background .2s; }
+  .tg-login-btn:hover { background: #007ab8; }
+  .divider { display: flex; align-items: center; gap: 12px; color: var(--text3); font-size: 12px; margin: 16px 0; font-family: var(--font-en); }
+  .divider::before,.divider::after { content:''; flex:1; height:1px; background:var(--border); }
+
+  /* ===== LOCATION MAP PLACEHOLDER ===== */
+  .location-box { background: linear-gradient(135deg, #e8f4fd, #d0e8f5); border: 2px dashed var(--primary-light); border-radius: var(--radius-sm); height: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--primary); font-size: 13px; font-weight: 600; gap: 8px; cursor: pointer; }
+  .location-box:hover { background: linear-gradient(135deg, #daeefa, #c4e0f0); }
+
+  /* ===== FILTER BAR ===== */
+  .filter-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 14px; scrollbar-width: none; }
+  .filter-bar::-webkit-scrollbar { display: none; }
+  .filter-chip { background: var(--bg); border: 1.5px solid var(--border); border-radius: 99px; padding: 6px 14px; font-size: 12px; font-weight: 600; color: var(--text2); white-space: nowrap; cursor: pointer; transition: all .2s; font-family: var(--font-km); flex-shrink: 0; }
+  .filter-chip.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+  /* ===== TOAST ===== */
+  #toast { position: fixed; bottom: calc(var(--nav-h) + 16px); left: 50%; transform: translateX(-50%) translateY(20px); background: var(--text); color: white; padding: 12px 20px; border-radius: 99px; font-size: 13px; font-weight: 500; font-family: var(--font-km); opacity: 0; transition: all .3s; z-index: 9999; white-space: nowrap; max-width: 90vw; text-align: center; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.success { background: var(--success); } #toast.error { background: var(--danger); } #toast.warning { background: var(--warning); }
+
+  /* ===== MODAL ===== */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 200; display: none; align-items: flex-end; backdrop-filter: blur(4px); }
+  .modal-overlay.open { display: flex; }
+  .modal-sheet { background: white; border-radius: 20px 20px 0 0; padding: 20px; width: 100%; max-height: 90vh; overflow-y: auto; animation: slideUp .3s ease; }
+  @keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+  .modal-handle { width: 40px; height: 4px; background: var(--border); border-radius: 99px; margin: 0 auto 16px; }
+  .modal-title { font-size: 17px; font-weight: 700; margin-bottom: 16px; }
+  .modal-close { position: absolute; right: 20px; top: 20px; background: var(--bg); border: none; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+
+  /* ===== TABS ===== */
+  .tabs { display: flex; background: var(--bg); border-radius: var(--radius-sm); padding: 4px; margin-bottom: 16px; border: 1.5px solid var(--border); }
+  .tab-btn { flex: 1; padding: 8px; border-radius: 8px; border: none; background: none; font-size: 12px; font-weight: 600; font-family: var(--font-km); color: var(--text2); cursor: pointer; transition: all .2s; }
+  .tab-btn.active { background: var(--primary); color: white; box-shadow: 0 2px 8px rgba(10,61,98,.2); }
+
+  /* ===== SEARCH BAR ===== */
+  .search-bar { position: relative; margin-bottom: 14px; }
+  .search-bar input { padding-left: 40px; }
+  .search-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--text3); font-size: 16px; }
+
+  /* ===== EMPTY STATE ===== */
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--text3); }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-text { font-size: 14px; font-weight: 500; color: var(--text2); }
+  .empty-sub { font-size: 12px; margin-top: 6px; }
+
+  /* ===== PROGRESS ===== */
+  .progress { height: 6px; background: var(--bg); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+  .progress-bar { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--primary-light)); transition: width .6s ease; }
+
+  /* ===== RESPONSIVE ===== */
+  @media(min-width:600px) { #main-content { max-width: 560px; margin: 0 auto; } #bottom-nav { max-width: 560px; left:50%; transform:translateX(-50%); } }
 </style>
 </head>
-
 <body>
 
-<div id="loginCard" class="card">
-
-<h2>Login</h2>
-
-<input type="text" id="staffID" placeholder="Staff ID">
-
-<input type="password" id="password" placeholder="Password">
-
-<button onclick="login()">Login</button>
-
+<!-- LOADING -->
+<div id="loading-screen">
+  <div class="loader-logo">📋</div>
+  <div class="loader-text">Attendance System</div>
+  <div class="loader-dots"><span></span><span></span><span></span></div>
 </div>
 
-<div id="app" class="hidden">
-
-<div class="nav">
-<button onclick="showPage('dashboard')">Dashboard</button>
-<button onclick="showPage('leave')">Leave</button>
-<button onclick="logout()">Logout</button>
+<!-- LOGIN -->
+<div id="login-page" style="display:none">
+  <div class="login-logo">📋</div>
+  <div class="login-title">ប្រព័ន្ធចុះបញ្ជីវត្តមាន</div>
+  <div class="login-sub">Attendance Management System</div>
+  <div class="login-card">
+    <div class="form-group">
+      <label class="form-label">Staff ID / Telegram ID</label>
+      <input type="text" id="login-id" class="form-control" placeholder="EMP001 ឬ @username">
+    </div>
+    <div class="form-group">
+      <label class="form-label">លេខសម្ងាត់</label>
+      <input type="password" id="login-pass" class="form-control" placeholder="••••••••">
+    </div>
+    <button class="btn btn-primary btn-block" onclick="doLogin()">🔐 ចូលប្រព័ន្ធ</button>
+    <div class="divider">ឬ</div>
+    <button class="tg-login-btn" onclick="telegramLogin()">
+      <span>✈️</span> ចូលតាម Telegram
+    </button>
+    <div style="text-align:center;margin-top:14px;">
+      <button class="btn btn-sm btn-outline" onclick="demoLogin('admin')">Demo: Admin</button>
+      <button class="btn btn-sm btn-outline" onclick="demoLogin('manager')">Demo: Manager</button>
+      <button class="btn btn-sm btn-outline" onclick="demoLogin('staff')">Demo: Staff</button>
+    </div>
+  </div>
 </div>
 
-<div id="dashboard" class="card">
+<!-- HEADER -->
+<header id="app-header" style="display:none">
+  <div class="header-logo">
+    <div class="header-logo-icon">📋</div>
+    <div class="header-title">វត្តមាន<span>Attendance System</span></div>
+  </div>
+  <div class="header-user">
+    <div class="header-user-info">
+      <div class="header-user-name" id="header-name">—</div>
+      <div class="header-user-role" id="header-role">—</div>
+    </div>
+    <div class="header-avatar" id="header-avatar">?</div>
+    <button class="logout-btn" onclick="logout()">ចេញ</button>
+  </div>
+</header>
 
-<h2>Attendance</h2>
+<!-- MAIN -->
+<main id="main-content" style="display:none">
 
-<p id="welcome"></p>
+  <!-- PAGE: DASHBOARD -->
+  <div id="page-dashboard" class="page active">
+    <div class="section-title">📊 ទិដ្ឋភាពទូទៅ</div>
+    <div class="stats-grid">
+      <div class="stat-card blue">
+        <div class="stat-icon">👥</div>
+        <div class="stat-val" id="stat-total">0</div>
+        <div class="stat-label">បុគ្គលិកសរុប</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-icon">✅</div>
+        <div class="stat-val" id="stat-present">0</div>
+        <div class="stat-label">មានវត្តមានថ្ងៃនេះ</div>
+      </div>
+      <div class="stat-card orange">
+        <div class="stat-icon">📝</div>
+        <div class="stat-val" id="stat-pending">0</div>
+        <div class="stat-label">ស្នើសុំរង់ចាំ</div>
+      </div>
+      <div class="stat-card red">
+        <div class="stat-icon">🚫</div>
+        <div class="stat-val" id="stat-absent">0</div>
+        <div class="stat-label">អវត្តមាន</div>
+      </div>
+    </div>
 
-<button onclick="checkIn()">Check In</button>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="card-title-icon" style="background:#e8f4fd">📅</span>ហាតថ្ងៃស្កេន</div>
+        <span class="card-action" onclick="showPage('attendance')">មើលទាំងអស់</span>
+      </div>
+      <div class="timeline" id="today-timeline">
+        <div class="tl-item"><div class="tl-time">08:01</div><div class="tl-text">សុខ ចន្ទ — ចូលធ្វើការ ✅</div></div>
+        <div class="tl-item warning"><div class="tl-time">08:35</div><div class="tl-text">ពេជ្រ សំអាត — យឺត 35 នាទី ⏰</div></div>
+        <div class="tl-item"><div class="tl-time">09:00</div><div class="tl-text">ហេង ស្រីដារា — ចូលធ្វើការ ✅</div></div>
+      </div>
+    </div>
 
-<button onclick="checkOut()">Check Out</button>
+    <div class="card" id="pending-approvals-card">
+      <div class="card-header">
+        <div class="card-title"><span class="card-title-icon" style="background:#fff3cd">⏳</span>រង់ចាំអនុម័ត</div>
+        <span class="card-action" onclick="showPage('leaves')">មើលទាំងអស់</span>
+      </div>
+      <div id="pending-list"></div>
+    </div>
 
-<button onclick="loadAttendance()">Refresh</button>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="card-title-icon" style="background:#d4edda">📈</span>វត្តមានខែនេះ</div>
+      </div>
+      <div style="display:flex;gap:12px;font-size:12px;margin-bottom:8px">
+        <span>✅ <b id="month-present">22</b> ថ្ងៃ</span>
+        <span>📝 <b id="month-leave">2</b> ថ្ងៃ</span>
+        <span>🚫 <b id="month-absent">1</b> ថ្ងៃ</span>
+      </div>
+      <div class="progress"><div class="progress-bar" style="width:88%"></div></div>
+      <div style="font-size:11px;color:var(--text3);margin-top:6px;font-family:var(--font-en)">88% attendance this month</div>
+    </div>
+  </div>
 
-<button onclick="clearData()">Clear Screen</button>
+  <!-- PAGE: SCAN ATTENDANCE -->
+  <div id="page-scan" class="page">
+    <div class="scan-card">
+      <div class="scan-time" id="clock">00:00:00</div>
+      <div class="scan-date" id="clock-date">ថ្ងៃ...</div>
+      <div class="scan-btn-wrap">
+        <button class="scan-btn" onclick="doScan('in')" id="scan-in-btn">📍 ស្កេនចូល</button>
+      </div>
+      <div class="scan-status" id="scan-status-msg">ចុចប៊ូតុងដើម្បីស្កេនវត្តមាន</div>
+      <div class="gps-info" id="gps-info">📡 រង់ចាំទីតាំង GPS...</div>
+    </div>
 
-<div class="table">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="card-title-icon" style="background:#e8f4fd">📍</span>ស្ថានភាពថ្ងៃនេះ</div>
+      </div>
+      <div class="user-row">
+        <div class="avatar" style="background:#d4edda;color:#1a9950">✅</div>
+        <div class="user-info">
+          <div class="user-name">ចូលធ្វើការ</div>
+          <div class="user-sub" id="scan-in-time">—</div>
+        </div>
+        <span class="badge badge-success" id="scan-in-badge">—</span>
+      </div>
+      <div class="user-row">
+        <div class="avatar" style="background:#ffe8e8;color:#e63946">🏠</div>
+        <div class="user-info">
+          <div class="user-name">ចេញធ្វើការ</div>
+          <div class="user-sub" id="scan-out-time">—</div>
+        </div>
+        <span class="badge badge-neutral" id="scan-out-badge">—</span>
+      </div>
+    </div>
 
-<table>
-<thead>
-<tr>
-<th>Date</th>
-<th>Name</th>
-<th>Branch</th>
-<th>Check In</th>
-<th>Check Out</th>
-</tr>
-</thead>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="card-title-icon" style="background:#fff3cd">📋</span>ប្រវត្តិស្កេន (7 ថ្ងៃ)</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ថ្ងៃ</th><th>ចូល</th><th>ចេញ</th><th>ស្ថានភាព</th></tr></thead>
+          <tbody id="scan-history-table">
+            <tr><td>19/05</td><td>08:01</td><td>17:05</td><td><span class="badge badge-success">ធម្មតា</span></td></tr>
+            <tr><td>18/05</td><td>08:35</td><td>17:00</td><td><span class="badge badge-warning">យឺត</span></td></tr>
+            <tr><td>17/05</td><td>—</td><td>—</td><td><span class="badge badge-info">ច្បាប់</span></td></tr>
+            <tr><td>16/05</td><td>07:58</td><td>17:02</td><td><span class="badge badge-success">ធម្មតា</span></td></tr>
+            <tr><td>15/05</td><td>08:00</td><td>17:00</td><td><span class="badge badge-success">ធម្មតា</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
 
-<tbody id="attendanceBody"></tbody>
+  <!-- PAGE: LEAVE REQUEST -->
+  <div id="page-leaves" class="page">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchLeaveTab('request',this)">ស្នើសុំ</button>
+      <button class="tab-btn" onclick="switchLeaveTab('history',this)">ប្រវត្តិ</button>
+      <button class="tab-btn" onclick="switchLeaveTab('approve',this)" id="approve-tab-btn">អនុម័ត</button>
+    </div>
 
-</table>
+    <!-- REQUEST TAB -->
+    <div id="leave-tab-request">
+      <div class="section-title">📝 ប្រភេទច្បាប់</div>
+      <div class="leave-type-grid">
+        <div class="leave-type-btn" onclick="selectLeaveType('annual',this)"><span class="leave-type-icon">🌴</span>ប្រចាំឆ្នាំ</div>
+        <div class="leave-type-btn" onclick="selectLeaveType('sick',this)"><span class="leave-type-icon">🏥</span>ឈឺ</div>
+        <div class="leave-type-btn" onclick="selectLeaveType('personal',this)"><span class="leave-type-icon">👤</span>ផ្ទាល់ខ្លួន</div>
+        <div class="leave-type-btn" onclick="selectLeaveType('maternity',this)"><span class="leave-type-icon">👶</span>សម្រាលកូន</div>
+        <div class="leave-type-btn" onclick="selectLeaveType('special',this)"><span class="leave-type-icon">⭐</span>ពិសេស</div>
+        <div class="leave-type-btn" onclick="selectLeaveType('unpaid',this)"><span class="leave-type-icon">💸</span>គ្មានប្រាក់</div>
+      </div>
+      <div class="card">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">ចាប់ពីថ្ងៃ</label>
+            <input type="date" id="leave-from" class="form-control" onchange="calcDays()">
+          </div>
+          <div class="form-group">
+            <label class="form-label">ដល់ថ្ងៃ</label>
+            <input type="date" id="leave-to" class="form-control" onchange="calcDays()">
+          </div>
+        </div>
+        <div class="days-calc" id="days-calc-display">📅 ជ្រើសរើសកាលបរិច្ឆេទ</div>
+        <div class="form-group">
+          <label class="form-label">មូលហេតុ</label>
+          <textarea class="form-control" id="leave-reason" rows="3" placeholder="សរសេរមូលហេតុ..."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">ឯកសារភ្ជាប់ (ប្រសិនបើមាន)</label>
+          <input type="file" class="form-control" id="leave-doc" accept=".pdf,.jpg,.png">
+        </div>
+        <div class="approver-chain" id="approver-chain-display" style="display:none">
+          <div style="font-size:12px;font-weight:700;margin-bottom:8px;color:var(--text)">⛓️ ខ្សែអនុម័ត</div>
+          <div id="approver-steps"></div>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-primary btn-block" onclick="submitLeave()">📤 ដាក់ស្នើ</button>
+          <button class="btn btn-outline btn-icon" onclick="clearLeaveForm()" title="Clear">🗑️</button>
+        </div>
+      </div>
+    </div>
 
+    <!-- HISTORY TAB -->
+    <div id="leave-tab-history" style="display:none">
+      <div class="filter-bar">
+        <div class="filter-chip active" onclick="filterLeave('all',this)">ទាំងអស់</div>
+        <div class="filter-chip" onclick="filterLeave('pending',this)">រង់ចាំ</div>
+        <div class="filter-chip" onclick="filterLeave('approved',this)">អនុម័ត</div>
+        <div class="filter-chip" onclick="filterLeave('rejected',this)">បដិសេធ</div>
+      </div>
+      <div id="leave-history-list"></div>
+    </div>
+
+    <!-- APPROVE TAB -->
+    <div id="leave-tab-approve" style="display:none">
+      <div class="search-bar">
+        <span class="search-icon">🔍</span>
+        <input type="text" class="form-control" placeholder="ស្វែងរក..." oninput="filterApprove(this.value)" id="approve-search">
+      </div>
+      <div id="approve-list"></div>
+    </div>
+  </div>
+
+  <!-- PAGE: ATTENDANCE LIST (ADMIN/MANAGER) -->
+  <div id="page-attendance" class="page">
+    <div class="filter-bar">
+      <div class="filter-chip active" onclick="filterAtt('today',this)">ថ្ងៃនេះ</div>
+      <div class="filter-chip" onclick="filterAtt('week',this)">សប្តាហ៍</div>
+      <div class="filter-chip" onclick="filterAtt('month',this)">ខែ</div>
+    </div>
+    <div class="form-row" style="margin-bottom:14px">
+      <div>
+        <select class="form-control" id="att-branch" onchange="loadAttendance()">
+          <option value="">-- សាខា --</option>
+          <option value="HQ">HQ</option>
+          <option value="BRH1">Branch 1</option>
+          <option value="BRH2">Branch 2</option>
+        </select>
+      </div>
+      <div>
+        <input type="date" id="att-date" class="form-control" onchange="loadAttendance()">
+      </div>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Staff ID</th><th>ឈ្មោះ</th><th>ចូល</th><th>ចេញ</th><th>ស្ថានភាព</th><th>ការចំណាំ</th></tr></thead>
+          <tbody id="att-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn btn-outline btn-sm" onclick="exportAttendance()">📥 Export</button>
+      <button class="btn btn-danger btn-sm" onclick="clearAttendance()">🗑️ Clear</button>
+    </div>
+  </div>
+
+  <!-- PAGE: STAFF MANAGEMENT -->
+  <div id="page-staff" class="page">
+    <div style="display:flex;gap:8px;margin-bottom:14px">
+      <div class="search-bar" style="flex:1;margin:0">
+        <span class="search-icon">🔍</span>
+        <input type="text" class="form-control" placeholder="ស្វែងរក Staff ID ឬឈ្មោះ..." oninput="filterStaff(this.value)">
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="openAddStaff()">+ បន្ថែម</button>
+    </div>
+    <div class="filter-bar">
+      <div class="filter-chip active" onclick="filterStaffRole('all',this)">ទាំងអស់</div>
+      <div class="filter-chip" onclick="filterStaffRole('Admin',this)">Admin</div>
+      <div class="filter-chip" onclick="filterStaffRole('Manager',this)">Manager</div>
+      <div class="filter-chip" onclick="filterStaffRole('Chief',this)">Chief</div>
+      <div class="filter-chip" onclick="filterStaffRole('Staff',this)">Staff</div>
+    </div>
+    <div id="staff-list"></div>
+  </div>
+
+  <!-- PAGE: REPORTS -->
+  <div id="page-reports" class="page">
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px"><span class="card-title-icon" style="background:#e8f4fd">📊</span>ជ្រើសរើសរបាយការណ៍</div>
+      <div class="form-group">
+        <label class="form-label">ប្រភេទរបាយការណ៍</label>
+        <select class="form-control" id="report-type">
+          <option value="daily">ប្រចាំថ្ងៃ</option>
+          <option value="monthly">ប្រចាំខែ</option>
+          <option value="leave">ច្បាប់</option>
+          <option value="salary">គណនាប្រាក់ខែ</option>
+          <option value="late">ការយឺត</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">ពី</label>
+          <input type="date" id="report-from" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label">ដល់</label>
+          <input type="date" id="report-to" class="form-control">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">សាខា</label>
+        <select class="form-control" id="report-branch">
+          <option value="">ទាំងអស់</option>
+          <option value="HQ">HQ</option>
+          <option value="BRH1">Branch 1</option>
+          <option value="BRH2">Branch 2</option>
+        </select>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary btn-block" onclick="generateReport()">📊 បង្ហាញ</button>
+        <button class="btn btn-outline btn-icon" onclick="exportReport()">📥</button>
+      </div>
+    </div>
+    <div id="report-result"></div>
+  </div>
+
+  <!-- PAGE: SETTINGS -->
+  <div id="page-settings" class="page">
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px">⚙️ ការកំណត់ API</div>
+      <div class="form-group">
+        <label class="form-label">Google Apps Script URL</label>
+        <input type="url" id="api-url" class="form-control" placeholder="https://script.google.com/macros/s/...">
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary btn-block" onclick="saveApiUrl()">💾 រក្សាទុក</button>
+        <button class="btn btn-outline btn-sm" onclick="testApi()">🧪 Test</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px">📍 ទីតាំងដែលអនុញ្ញាត</div>
+      <div id="location-list"></div>
+      <button class="btn btn-outline btn-sm" style="margin-top:10px" onclick="addLocation()">+ បន្ថែមទីតាំង</button>
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px">⏰ ម៉ោងធ្វើការ</div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">ចូល</label><input type="time" class="form-control" value="08:00" id="work-start"></div>
+        <div class="form-group"><label class="form-label">ចេញ</label><input type="time" class="form-control" value="17:00" id="work-end"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">ការដាក់ទណ្ឌ (នាទីយឺត)</label>
+        <input type="number" class="form-control" value="15" id="late-threshold" min="0" max="60">
+      </div>
+      <button class="btn btn-primary btn-block" onclick="saveWorkHours()">💾 រក្សាទុក</button>
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px;color:var(--danger)">🗑️ Clear Data</div>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:12px">លុបទិន្នន័យក្នុង local storage (សំរាប់ demo)</p>
+      <div class="btn-group">
+        <button class="btn btn-danger btn-sm" onclick="clearAllData()">🗑️ Clear All Local Data</button>
+        <button class="btn btn-warning btn-sm" onclick="clearTodayData()">🗑️ Clear Today</button>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- BOTTOM NAV -->
+<nav id="bottom-nav" style="display:none">
+  <button class="nav-item active" onclick="showPage('dashboard')" id="nav-dashboard">
+    <span class="nav-icon">🏠</span><span class="nav-label">ផ្ទះ</span>
+  </button>
+  <button class="nav-item" onclick="showPage('scan')" id="nav-scan">
+    <span class="nav-icon">📍</span><span class="nav-label">វត្តមាន</span>
+  </button>
+  <button class="nav-item" onclick="showPage('leaves')" id="nav-leaves">
+    <span class="nav-icon">📝</span><span class="nav-label">ច្បាប់</span>
+    <span class="nav-badge" id="leave-badge" style="display:none">0</span>
+  </button>
+  <button class="nav-item" onclick="showPage('attendance')" id="nav-attendance" class="admin-only">
+    <span class="nav-icon">📋</span><span class="nav-label">បញ្ជី</span>
+  </button>
+  <button class="nav-item" onclick="showPage('staff')" id="nav-staff" class="admin-only">
+    <span class="nav-icon">👥</span><span class="nav-label">បុគ្គលិក</span>
+  </button>
+  <button class="nav-item" onclick="showPage('reports')" id="nav-reports" class="admin-only">
+    <span class="nav-icon">📊</span><span class="nav-label">របាយ</span>
+  </button>
+  <button class="nav-item" onclick="showPage('settings')" id="nav-settings">
+    <span class="nav-icon">⚙️</span><span class="nav-label">ការកំណត់</span>
+  </button>
+</nav>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- ADD STAFF MODAL -->
+<div class="modal-overlay" id="staff-modal">
+  <div class="modal-sheet" style="position:relative">
+    <div class="modal-handle"></div>
+    <button class="modal-close" onclick="closeModal('staff-modal')">✕</button>
+    <div class="modal-title">👤 <span id="staff-modal-title">បន្ថែមបុគ្គលិក</span></div>
+    <input type="hidden" id="edit-staff-id">
+    <div class="form-group"><label class="form-label">Staff ID *</label><input type="text" class="form-control" id="s-staff-id" placeholder="EMP001"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">ឈ្មោះខ្មែរ *</label><input type="text" class="form-control" id="s-name-km" placeholder="ឈ្មោះ"></div>
+      <div class="form-group"><label class="form-label">Name (English) *</label><input type="text" class="form-control" id="s-name-en" placeholder="Full Name"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Telegram ID</label><input type="text" class="form-control" id="s-tg-id" placeholder="@username ឬ ID"></div>
+      <div class="form-group"><label class="form-label">លេខសម្ងាត់</label><input type="password" class="form-control" id="s-password" placeholder="••••••••"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">តួនាទី</label>
+        <select class="form-control" id="s-role">
+          <option value="Staff">Staff</option>
+          <option value="Chief">Chief</option>
+          <option value="BranchManager">Branch Manager</option>
+          <option value="HRManager">HR Manager</option>
+          <option value="Admin">Admin</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">សាខា</label>
+        <select class="form-control" id="s-branch">
+          <option value="HQ">HQ</option>
+          <option value="BRH1">Branch 1</option>
+          <option value="BRH2">Branch 2</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">អ្នកគ្រប់គ្រងផ្ទាល់ (Direct Manager)</label>
+      <select class="form-control" id="s-manager">
+        <option value="">— គ្មាន —</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">ប្រាក់ខែ (USD)</label><input type="number" class="form-control" id="s-salary" placeholder="500"></div>
+      <div class="form-group"><label class="form-label">ថ្ងៃចូលធ្វើការ</label><input type="date" class="form-control" id="s-join-date"></div>
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-primary btn-block" onclick="saveStaff()">💾 រក្សាទុក</button>
+      <button class="btn btn-outline btn-icon" onclick="clearStaffForm()">🗑️</button>
+    </div>
+  </div>
 </div>
 
-</div>
-
-<div id="leave" class="card hidden">
-
-<h2>Leave Request</h2>
-
-<input type="date" id="fromDate">
-
-<input type="date" id="toDate">
-
-<input type="number" id="days" placeholder="Days">
-
-<textarea id="reason" placeholder="Reason"></textarea>
-
-<button onclick="submitLeave()">Submit Leave</button>
-
-</div>
-
+<!-- APPROVE DETAIL MODAL -->
+<div class="modal-overlay" id="approve-modal">
+  <div class="modal-sheet" style="position:relative">
+    <div class="modal-handle"></div>
+    <button class="modal-close" onclick="closeModal('approve-modal')">✕</button>
+    <div class="modal-title">📋 លម្អិតការស្នើសុំ</div>
+    <div id="approve-detail-content"></div>
+    <div class="btn-group" style="margin-top:14px">
+      <button class="btn btn-success btn-block" id="approve-yes-btn">✅ អនុម័ត</button>
+      <button class="btn btn-danger btn-block" id="approve-no-btn">❌ បដិសេធ</button>
+    </div>
+    <div class="form-group" style="margin-top:10px">
+      <label class="form-label">ការចំណាំ</label>
+      <textarea class="form-control" id="approve-note" rows="2" placeholder="ចំណាំ..."></textarea>
+    </div>
+  </div>
 </div>
 
 <script>
-
-const API_URL = "https://script.google.com/macros/s/AKfycbw_zt7GikwLJknPqvkaolvfEx6MyBIJuR-gLKe5tM41a8pD4ystzz6tB90tCTIVXUQ/exec";
-
-let currentUser = null;
-
-window.onload = () => {
-
-  if(window.Telegram.WebApp.initDataUnsafe.user){
-
-    const tgUser = Telegram.WebApp.initDataUnsafe.user;
-
-    telegramLogin(tgUser.id);
-
-  }
+// =====================================================================
+// CONFIGURATION
+// =====================================================================
+const CONFIG = {
+  // Replace with your Google Apps Script URL after deployment
+  API_URL: localStorage.getItem('gas_api_url') || '',
+  WORK_START: localStorage.getItem('work_start') || '08:00',
+  WORK_END: localStorage.getItem('work_end') || '17:00',
+  LATE_THRESHOLD: parseInt(localStorage.getItem('late_threshold') || '15'),
+  SCAN_RADIUS_METERS: 200, // GPS radius in meters
 };
 
-async function api(data){
+// =====================================================================
+// STATE
+// =====================================================================
+let state = {
+  currentUser: null,
+  currentPage: 'dashboard',
+  staff: JSON.parse(localStorage.getItem('staff_list') || '[]'),
+  attendance: JSON.parse(localStorage.getItem('attendance') || '[]'),
+  leaves: JSON.parse(localStorage.getItem('leaves') || '[]'),
+  locations: JSON.parse(localStorage.getItem('locations') || '[]'),
+  selectedLeaveType: '',
+  leaveDays: 0,
+  userGPS: null,
+  isTelegramApp: false,
+};
 
-  const res = await fetch(API_URL,{
-    method:"POST",
-    body:JSON.stringify(data)
-  });
+// =====================================================================
+// INIT
+// =====================================================================
+document.addEventListener('DOMContentLoaded', () => {
+  // Set today's date for attendance filter
+  document.getElementById('att-date').value = todayStr();
+  document.getElementById('report-from').value = todayStr();
+  document.getElementById('report-to').value = todayStr();
+  document.getElementById('leave-from').value = todayStr();
+  document.getElementById('leave-to').value = todayStr();
 
-  return await res.json();
+  // Init demo data if empty
+  if (state.staff.length === 0) initDemoData();
+
+  // Check Telegram WebApp
+  if (window.Telegram && window.Telegram.WebApp) {
+    window.Telegram.WebApp.ready();
+    window.Telegram.WebApp.expand();
+    state.isTelegramApp = true;
+    const tgUser = window.Telegram.WebApp.initDataUnsafe?.user;
+    if (tgUser) {
+      const found = state.staff.find(s => s.tgId === String(tgUser.id) || s.tgId === '@' + tgUser.username);
+      if (found) { loginUser(found); return; }
+    }
+  }
+
+  // Check saved session
+  const saved = sessionStorage.getItem('current_user');
+  if (saved) { loginUser(JSON.parse(saved)); return; }
+
+  // Show login
+  setTimeout(() => {
+    document.getElementById('loading-screen').style.opacity = '0';
+    setTimeout(() => { document.getElementById('loading-screen').style.display = 'none'; document.getElementById('login-page').style.display = 'flex'; }, 400);
+  }, 1200);
+});
+
+// =====================================================================
+// DEMO DATA
+// =====================================================================
+function initDemoData() {
+  state.staff = [
+    { id:'EMP001', nameKm:'Nuth Pisey', nameEn:'Nuth Pisey', tgId:'@admin_demo', role:'Admin', branch:'HQ', managerId:'', salary:2000, password:'admin123', joinDate:'2020-01-01', color:'#0A3D62' },
+    { id:'EMP002', nameKm:'Sok Chanda', nameEn:'Sok Chanda', tgId:'@manager_demo', role:'BranchManager', branch:'HQ', managerId:'EMP001', salary:1200, password:'manager123', joinDate:'2021-03-15', color:'#1565A0' },
+    { id:'EMP003', nameKm:'Heng Sreydara', nameEn:'Heng Sreydara', tgId:'@chief_demo', role:'Chief', branch:'HQ', managerId:'EMP002', salary:900, password:'chief123', joinDate:'2022-06-01', color:'#2196F3' },
+    { id:'EMP004', nameKm:'Pich Samuth', nameEn:'Pich Samuth', tgId:'@staff_demo', role:'Staff', branch:'HQ', managerId:'EMP003', salary:500, password:'staff123', joinDate:'2023-01-10', color:'#00C9A7' },
+    { id:'EMP005', nameKm:'Dara Ratha', nameEn:'Dara Ratha', tgId:'@staff2', role:'Staff', branch:'BRH1', managerId:'EMP002', salary:450, password:'staff123', joinDate:'2023-04-05', color:'#F7A928' },
+  ];
+  state.locations = [
+    { id:'LOC001', name:'HQ Office', lat:11.5696, lng:104.9209, radius:200, branch:'HQ' },
+    { id:'LOC002', name:'Branch 1', lat:11.5500, lng:104.9100, radius:150, branch:'BRH1' },
+  ];
+  state.leaves = [
+    { id:'LV001', staffId:'EMP004', type:'annual', from:'2025-05-10', to:'2025-05-12', days:3, reason:'គ្រួសារ', status:'approved', approvers:[{id:'EMP003',status:'approved'},{id:'EMP002',status:'approved'}], createdAt:'2025-05-08' },
+    { id:'LV002', staffId:'EMP005', type:'sick', from:'2025-05-19', to:'2025-05-20', days:2, reason:'ឈឺ', status:'pending', approvers:[{id:'EMP002',status:'pending'}], createdAt:'2025-05-18' },
+    { id:'LV003', staffId:'EMP004', type:'personal', from:'2025-05-21', to:'2025-05-21', days:1, reason:'ការងារផ្ទាល់ខ្លួន', status:'pending', approvers:[{id:'EMP003',status:'pending'}], createdAt:'2025-05-18' },
+  ];
+  // Demo attendance
+  const today = todayStr();
+  state.attendance = [
+    { id:'AT001', staffId:'EMP004', date:today, scanIn:'08:01', scanOut:'', lat:11.5696, lng:104.9209, branch:'HQ' },
+    { id:'AT002', staffId:'EMP005', date:today, scanIn:'08:35', scanOut:'', lat:11.55, lng:104.91, branch:'BRH1' },
+    { id:'AT003', staffId:'EMP003', date:today, scanIn:'07:58', scanOut:'', lat:11.5696, lng:104.9209, branch:'HQ' },
+  ];
+  saveAll();
 }
 
-async function login(){
+function saveAll() {
+  localStorage.setItem('staff_list', JSON.stringify(state.staff));
+  localStorage.setItem('attendance', JSON.stringify(state.attendance));
+  localStorage.setItem('leaves', JSON.stringify(state.leaves));
+  localStorage.setItem('locations', JSON.stringify(state.locations));
+}
 
-  const staffID = document.getElementById("staffID").value;
-  const password = document.getElementById("password").value;
+// =====================================================================
+// AUTH
+// =====================================================================
+function doLogin() {
+  const uid = document.getElementById('login-id').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  const user = state.staff.find(s => (s.id === uid || s.tgId === uid) && s.password === pass);
+  if (!user) { showToast('Staff ID ឬ លេខសម្ងាត់មិនត្រឹមត្រូវ!', 'error'); return; }
+  loginUser(user);
+}
 
-  const res = await api({
-    action:"login",
-    staffID,
-    password
+function demoLogin(type) {
+  const map = { admin:'EMP001', manager:'EMP002', staff:'EMP004' };
+  const user = state.staff.find(s => s.id === map[type]);
+  if (user) loginUser(user);
+}
+
+function telegramLogin() {
+  if (state.isTelegramApp) { showToast('ប្រើ Telegram Auto Login...', 'warning'); return; }
+  showToast('បើក App ក្នុង Telegram ដើម្បីប្រើមុខងារនេះ', 'warning');
+}
+
+function loginUser(user) {
+  state.currentUser = user;
+  sessionStorage.setItem('current_user', JSON.stringify(user));
+  document.getElementById('login-page').style.display = 'none';
+  document.getElementById('loading-screen').style.display = 'none';
+  document.getElementById('app-header').style.display = 'flex';
+  document.getElementById('main-content').style.display = 'block';
+  document.getElementById('bottom-nav').style.display = 'flex';
+  document.getElementById('header-name').textContent = user.nameKm;
+  document.getElementById('header-role').textContent = user.role;
+  document.getElementById('header-avatar').textContent = (user.nameKm||'?').charAt(0);
+  setupNavForRole(user.role);
+  startClock();
+  getGPS();
+  loadDashboard();
+  loadAttendance();
+  loadLeaves();
+  loadStaffList();
+  loadLocationSettings();
+  document.getElementById('api-url').value = CONFIG.API_URL;
+  updateLeaveBadge();
+}
+
+function logout() {
+  sessionStorage.removeItem('current_user');
+  state.currentUser = null;
+  document.getElementById('app-header').style.display = 'none';
+  document.getElementById('main-content').style.display = 'none';
+  document.getElementById('bottom-nav').style.display = 'none';
+  document.getElementById('login-page').style.display = 'flex';
+  document.getElementById('login-id').value = '';
+  document.getElementById('login-pass').value = '';
+}
+
+function setupNavForRole(role) {
+  const isAdmin = ['Admin','HRManager'].includes(role);
+  const isManager = ['Admin','HRManager','BranchManager'].includes(role);
+  const isChief = ['Admin','HRManager','BranchManager','Chief'].includes(role);
+  document.getElementById('nav-attendance').style.display = isChief ? 'flex' : 'none';
+  document.getElementById('nav-staff').style.display = isManager ? 'flex' : 'none';
+  document.getElementById('nav-reports').style.display = isManager ? 'flex' : 'none';
+  document.getElementById('approve-tab-btn').style.display = isChief ? 'block' : 'none';
+}
+
+// =====================================================================
+// NAVIGATION
+// =====================================================================
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page)?.classList.add('active');
+  document.getElementById('nav-' + page)?.classList.add('active');
+  state.currentPage = page;
+  if (page === 'leaves') loadLeaves();
+  if (page === 'attendance') loadAttendance();
+  if (page === 'staff') loadStaffList();
+}
+
+// =====================================================================
+// CLOCK + GPS
+// =====================================================================
+function startClock() {
+  function update() {
+    const now = new Date();
+    document.getElementById('clock').textContent = now.toLocaleTimeString('km-KH');
+    const days = ['អាទិត្យ','ច័ន្ទ','អង្គារ','ពុធ','ព្រហស្បតិ','សុក្រ','សៅរ៍'];
+    document.getElementById('clock-date').textContent = days[now.getDay()] + ' ' + now.toLocaleDateString('km-KH');
+  }
+  update(); setInterval(update, 1000);
+}
+
+function getGPS() {
+  if (!navigator.geolocation) { document.getElementById('gps-info').textContent = '⚠️ GPS មិនអាចប្រើបាន'; return; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    state.userGPS = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy };
+    document.getElementById('gps-info').textContent = `📍 ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)} (±${Math.round(pos.coords.accuracy)}m)`;
+  }, err => {
+    document.getElementById('gps-info').textContent = '⚠️ មិនអាចរកទីតាំងបាន';
+  }, { enableHighAccuracy: true, timeout: 10000 });
+}
+
+// =====================================================================
+// SCAN ATTENDANCE
+// =====================================================================
+function doScan(type) {
+  if (!state.currentUser) return;
+  const today = todayStr();
+  const now = new Date();
+  const timeStr = now.toTimeString().slice(0,5);
+  const u = state.currentUser;
+
+  // GPS check
+  if (state.userGPS && state.locations.length > 0) {
+    const nearby = state.locations.find(loc => (!loc.branch || loc.branch === u.branch) && distMeters(state.userGPS.lat, state.userGPS.lng, loc.lat, loc.lng) <= loc.radius);
+    if (!nearby) {
+      showToast('⚠️ អ្នកមិននៅក្នុងតំបន់ដែលអនុញ្ញាត!', 'error'); return;
+    }
+  }
+
+  let rec = state.attendance.find(a => a.staffId === u.id && a.date === today);
+  if (type === 'in') {
+    if (rec) { showToast('អ្នកបានស្កេនចូលហើយ!', 'warning'); return; }
+    rec = { id: 'AT' + Date.now(), staffId: u.id, date: today, scanIn: timeStr, scanOut: '', lat: state.userGPS?.lat, lng: state.userGPS?.lng, branch: u.branch };
+    state.attendance.push(rec);
+    document.getElementById('scan-in-time').textContent = timeStr;
+    document.getElementById('scan-in-badge').textContent = timeStr > CONFIG.WORK_START ? '⏰ យឺត' : '✅ ទันពេល';
+    document.getElementById('scan-in-badge').className = 'badge ' + (timeStr > CONFIG.WORK_START ? 'badge-warning' : 'badge-success');
+    document.getElementById('scan-in-btn').textContent = '📍 ស្កេនចេញ';
+    document.getElementById('scan-in-btn').setAttribute('onclick', "doScan('out')");
+    showToast('✅ ស្កេនចូលបានជោគជ័យ ' + timeStr, 'success');
+    document.getElementById('scan-status-msg').textContent = '✅ ស្កេនចូល: ' + timeStr;
+  } else {
+    if (!rec) { showToast('ត្រូវស្កេនចូលសិន!', 'error'); return; }
+    if (rec.scanOut) { showToast('អ្នកបានស្កេនចេញហើយ!', 'warning'); return; }
+    rec.scanOut = timeStr;
+    document.getElementById('scan-out-time').textContent = timeStr;
+    document.getElementById('scan-out-badge').textContent = '✅';
+    document.getElementById('scan-out-badge').className = 'badge badge-success';
+    showToast('🏠 ស្កេនចេញបានជោគជ័យ ' + timeStr, 'success');
+    document.getElementById('scan-status-msg').textContent = '🏠 ស្កេនចេញ: ' + timeStr;
+  }
+  saveAll();
+  apiRequest('attendance', { action: 'scan', staffId: u.id, type, time: timeStr, date: today, lat: state.userGPS?.lat, lng: state.userGPS?.lng });
+}
+
+// =====================================================================
+// DASHBOARD
+// =====================================================================
+function loadDashboard() {
+  const today = todayStr();
+  const u = state.currentUser;
+  const visibleStaff = getVisibleStaff();
+  const todayAtt = state.attendance.filter(a => a.date === today && visibleStaff.find(s => s.id === a.staffId));
+  const present = todayAtt.length;
+  const total = visibleStaff.length;
+  const absent = total - present;
+  const myLeaves = getMyLeaves();
+  const pending = myLeaves.filter(l => l.status === 'pending').length + getPendingForMe().length;
+
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-present').textContent = present;
+  document.getElementById('stat-absent').textContent = Math.max(0, absent);
+  document.getElementById('stat-pending').textContent = pending;
+
+  // My month stats
+  const monthAtt = state.attendance.filter(a => a.staffId === u.id && a.date.startsWith(today.slice(0,7)));
+  document.getElementById('month-present').textContent = monthAtt.length;
+  const monthLeave = state.leaves.filter(l => l.staffId === u.id && l.from.startsWith(today.slice(0,7)) && l.status === 'approved');
+  document.getElementById('month-leave').textContent = monthLeave.reduce((s, l) => s + l.days, 0);
+
+  // Pending list for approvers
+  const pendingLeaves = getPendingForMe();
+  const pList = document.getElementById('pending-list');
+  if (pendingLeaves.length === 0) { pList.innerHTML = '<div class="empty-state"><div class="empty-icon">✅</div><div class="empty-text">គ្មានការស្នើសុំរង់ចាំ</div></div>'; }
+  else {
+    pList.innerHTML = pendingLeaves.slice(0,3).map(l => {
+      const s = state.staff.find(x => x.id === l.staffId);
+      return `<div class="user-row">
+        <div class="avatar" style="background:${s?.color||'#ccc'}22;color:${s?.color||'#333'}">${(s?.nameKm||'?').charAt(0)}</div>
+        <div class="user-info"><div class="user-name">${s?.nameKm||l.staffId}</div><div class="user-sub">${leaveTypeLabel(l.type)} • ${l.days} ថ្ងៃ</div></div>
+        <button class="btn btn-sm btn-outline" onclick="openApprove('${l.id}')">អនុម័ត</button>
+      </div>`;
+    }).join('');
+  }
+  updateLeaveBadge();
+}
+
+// =====================================================================
+// ATTENDANCE TABLE
+// =====================================================================
+function loadAttendance() {
+  const date = document.getElementById('att-date')?.value || todayStr();
+  const branch = document.getElementById('att-branch')?.value || '';
+  const visibleStaff = getVisibleStaff().filter(s => !branch || s.branch === branch);
+  const tbody = document.getElementById('att-table-body');
+  if (!tbody) return;
+
+  let rows = visibleStaff.map(s => {
+    const att = state.attendance.find(a => a.staffId === s.id && a.date === date);
+    const leave = state.leaves.find(l => l.staffId === s.id && l.from <= date && l.to >= date && l.status === 'approved');
+    let status = '🚫 អវត្តមាន', statusClass = 'badge-danger';
+    if (att) { status = att.scanIn > CONFIG.WORK_START ? '⏰ យឺត' : '✅ ធម្មតា'; statusClass = att.scanIn > CONFIG.WORK_START ? 'badge-warning' : 'badge-success'; }
+    else if (leave) { status = '📝 ច្បាប់'; statusClass = 'badge-info'; }
+    return `<tr>
+      <td>${s.id}</td>
+      <td>${s.nameKm}</td>
+      <td>${att?.scanIn || '—'}</td>
+      <td>${att?.scanOut || '—'}</td>
+      <td><span class="badge ${statusClass}">${status}</span></td>
+      <td><span class="badge badge-neutral">${s.branch}</span></td>
+    </tr>`;
   });
+  tbody.innerHTML = rows.length ? rows.join('') : '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text3)">គ្មានទិន្នន័យ</td></tr>';
+}
 
-  if(res.status){
+// =====================================================================
+// LEAVE MANAGEMENT
+// =====================================================================
+let selectedLeaveTypeEl = null;
+function selectLeaveType(type, el) {
+  if (selectedLeaveTypeEl) selectedLeaveTypeEl.classList.remove('selected');
+  el.classList.add('selected'); selectedLeaveTypeEl = el;
+  state.selectedLeaveType = type; calcDays();
+}
 
-    currentUser = res.user;
+function calcDays() {
+  const from = document.getElementById('leave-from').value;
+  const to = document.getElementById('leave-to').value;
+  const display = document.getElementById('days-calc-display');
+  const chain = document.getElementById('approver-chain-display');
+  if (!from || !to) { display.textContent = '📅 ជ្រើសរើសកាលបរិច្ឆេទ'; chain.style.display='none'; return; }
+  const d1 = new Date(from), d2 = new Date(to);
+  if (d2 < d1) { display.textContent = '⚠️ ថ្ងៃចប់ត្រូវតែក្រោយថ្ងៃចាប់ផ្ដើម'; chain.style.display='none'; return; }
+  let days = 0;
+  for (let d = new Date(d1); d <= d2; d.setDate(d.getDate()+1)) { if (d.getDay()!==0 && d.getDay()!==6) days++; }
+  state.leaveDays = days;
+  display.textContent = `📅 ${days} ថ្ងៃធ្វើការ (${from} → ${to})`;
+  updateApproverChain(days); chain.style.display = 'block';
+}
 
-    startApp();
+function updateApproverChain(days) {
+  if (!state.currentUser) return;
+  const u = state.currentUser;
+  const steps = getApproverChain(u.id, days);
+  document.getElementById('approver-steps').innerHTML = steps.map((a, i) => {
+    const s = state.staff.find(x => x.id === a);
+    return `<div class="approver-step">
+      <div class="approver-step-num">${i+1}</div>
+      <div><div class="approver-step-info">${s?.nameKm||a}</div><div class="approver-step-role">${s?.role||''} • ${s?.branch||''}</div></div>
+    </div>`;
+  }).join('') || '<div style="font-size:12px;color:var(--text3)">គ្មានអ្នកអនុម័ត</div>';
+}
 
-  }else{
+function getApproverChain(staffId, days) {
+  // ≤1 day: direct manager; >2 days: manager's manager; >3 days: 3-level; >4 days: 4-level
+  const chain = []; let currentId = staffId;
+  const levels = days <= 1 ? 1 : days <= 2 ? 2 : days <= 3 ? 3 : 4;
+  for (let i = 0; i < levels; i++) {
+    const s = state.staff.find(x => x.id === currentId);
+    if (!s || !s.managerId) break;
+    chain.push(s.managerId); currentId = s.managerId;
+  }
+  return [...new Set(chain)];
+}
 
-    alert("Login Failed");
+function submitLeave() {
+  if (!state.currentUser) return;
+  if (!state.selectedLeaveType) { showToast('ជ្រើសរើសប្រភេទច្បាប់!', 'error'); return; }
+  const from = document.getElementById('leave-from').value;
+  const to = document.getElementById('leave-to').value;
+  const reason = document.getElementById('leave-reason').value.trim();
+  if (!from || !to) { showToast('ជ្រើសរើសកាលបរិច្ឆេទ!', 'error'); return; }
+  if (!reason) { showToast('សរសេរមូលហេតុ!', 'error'); return; }
+  const chain = getApproverChain(state.currentUser.id, state.leaveDays);
+  const leave = { id: 'LV' + Date.now(), staffId: state.currentUser.id, type: state.selectedLeaveType, from, to, days: state.leaveDays, reason, status: 'pending', approvers: chain.map(id => ({id, status:'pending'})), createdAt: todayStr() };
+  state.leaves.push(leave);
+  saveAll();
+  apiRequest('leave', { action: 'submit', leave });
+  showToast('✅ ដាក់ស្នើបានជោគជ័យ!', 'success');
+  clearLeaveForm();
+  switchLeaveTab('history', document.querySelector('.tab-btn:nth-child(2)'));
+  updateLeaveBadge();
+  notifyApprovers(leave, chain);
+}
+
+function clearLeaveForm() {
+  document.getElementById('leave-reason').value = '';
+  document.getElementById('leave-doc').value = '';
+  document.getElementById('leave-from').value = todayStr();
+  document.getElementById('leave-to').value = todayStr();
+  if (selectedLeaveTypeEl) { selectedLeaveTypeEl.classList.remove('selected'); selectedLeaveTypeEl = null; }
+  state.selectedLeaveType = ''; state.leaveDays = 0;
+  document.getElementById('days-calc-display').textContent = '📅 ជ្រើសរើសកាលបរិច្ឆេទ';
+  document.getElementById('approver-chain-display').style.display = 'none';
+}
+
+function loadLeaves() {
+  loadLeaveHistory(); loadApproveList();
+}
+
+function loadLeaveHistory() {
+  const list = document.getElementById('leave-history-list');
+  if (!list) return;
+  const myLeaves = getMyLeaves().sort((a,b) => b.createdAt.localeCompare(a.createdAt));
+  list.innerHTML = myLeaves.length ? myLeaves.map(l => leaveCard(l)).join('') :
+    '<div class="empty-state"><div class="empty-icon">📝</div><div class="empty-text">គ្មានការស្នើសុំ</div></div>';
+}
+
+function leaveCard(l) {
+  const clr = { pending:'warning', approved:'success', rejected:'danger' };
+  return `<div class="card" style="margin-bottom:10px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+      <div style="font-weight:700;font-size:14px">${leaveTypeLabel(l.type)}</div>
+      <span class="badge badge-${clr[l.status]||'neutral'}">${statusLabel(l.status)}</span>
+    </div>
+    <div style="font-size:12px;color:var(--text2)">${l.from} → ${l.to} (${l.days} ថ្ងៃ)</div>
+    <div style="font-size:12px;color:var(--text3);margin-top:4px">${l.reason}</div>
+    ${l.approvers?.map(a => { const s=state.staff.find(x=>x.id===a.id); return `<div style="font-size:11px;margin-top:6px;color:var(--text3)">👤 ${s?.nameKm||a.id}: <span class="badge badge-${clr[a.status]||'neutral'}" style="padding:1px 6px">${statusLabel(a.status)}</span></div>` }).join('')||''}
+  </div>`;
+}
+
+function loadApproveList() {
+  const list = document.getElementById('approve-list');
+  if (!list) return;
+  const pending = getPendingForMe();
+  list.innerHTML = pending.length ? pending.map(l => {
+    const s = state.staff.find(x => x.id === l.staffId);
+    return `<div class="card" style="margin-bottom:10px;cursor:pointer" onclick="openApprove('${l.id}')">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="avatar" style="background:${s?.color||'#ccc'}22;color:${s?.color||'#333'}">${(s?.nameKm||'?').charAt(0)}</div>
+        <div style="flex:1">
+          <div style="font-weight:700;font-size:13px">${s?.nameKm||l.staffId} <span style="font-weight:400;color:var(--text3)">(${s?.id})</span></div>
+          <div style="font-size:12px;color:var(--text2)">${leaveTypeLabel(l.type)} • ${l.days} ថ្ងៃ • ${l.from}</div>
+          <div style="font-size:11px;color:var(--text3)">${l.reason}</div>
+        </div>
+        <span class="badge badge-warning">រង់ចាំ</span>
+      </div>
+    </div>`;
+  }).join('') : '<div class="empty-state"><div class="empty-icon">✅</div><div class="empty-text">គ្មានការស្នើសុំ</div></div>';
+}
+
+function getPendingForMe() {
+  if (!state.currentUser) return [];
+  const uid = state.currentUser.id;
+  return state.leaves.filter(l => l.status === 'pending' && l.approvers?.some(a => a.id === uid && a.status === 'pending'));
+}
+
+function getMyLeaves() {
+  if (!state.currentUser) return [];
+  return state.leaves.filter(l => l.staffId === state.currentUser.id);
+}
+
+function openApprove(leaveId) {
+  const l = state.leaves.find(x => x.id === leaveId);
+  if (!l) return;
+  const s = state.staff.find(x => x.id === l.staffId);
+  document.getElementById('approve-detail-content').innerHTML = `
+    <div class="user-row"><div class="avatar" style="background:${s?.color||'#ccc'}22;color:${s?.color||'#333'}">${(s?.nameKm||'?').charAt(0)}</div><div class="user-info"><div class="user-name">${s?.nameKm||l.staffId}</div><div class="user-sub">${s?.id} • ${s?.role} • ${s?.branch}</div></div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0;font-size:13px">
+      <div><b>ប្រភេទ:</b><br>${leaveTypeLabel(l.type)}</div>
+      <div><b>ចំនួន:</b><br>${l.days} ថ្ងៃ</div>
+      <div><b>ពី:</b><br>${l.from}</div>
+      <div><b>ដល់:</b><br>${l.to}</div>
+    </div>
+    <div style="font-size:13px"><b>មូលហេតុ:</b><br><span style="color:var(--text2)">${l.reason}</span></div>`;
+  document.getElementById('approve-yes-btn').onclick = () => processLeave(leaveId, 'approved');
+  document.getElementById('approve-no-btn').onclick = () => processLeave(leaveId, 'rejected');
+  openModal('approve-modal');
+}
+
+function processLeave(leaveId, decision) {
+  const l = state.leaves.find(x => x.id === leaveId);
+  if (!l) return;
+  const uid = state.currentUser.id;
+  const note = document.getElementById('approve-note').value;
+  const approver = l.approvers.find(a => a.id === uid);
+  if (approver) { approver.status = decision; approver.note = note; approver.decidedAt = new Date().toISOString(); }
+  // If all approved, mark approved; if any rejected, mark rejected
+  if (decision === 'rejected') l.status = 'rejected';
+  else if (l.approvers.every(a => a.status === 'approved')) l.status = 'approved';
+  saveAll();
+  apiRequest('leave', { action: 'process', leaveId, decision, note, deciderId: uid });
+  closeModal('approve-modal');
+  showToast(decision === 'approved' ? '✅ អនុម័តបានជោគជ័យ!' : '❌ បដិសេធបានជោគជ័យ!', decision === 'approved' ? 'success' : 'error');
+  loadLeaves(); loadDashboard(); updateLeaveBadge();
+}
+
+function updateLeaveBadge() {
+  const count = getPendingForMe().length;
+  const badge = document.getElementById('leave-badge');
+  badge.textContent = count; badge.style.display = count > 0 ? 'block' : 'none';
+}
+
+function switchLeaveTab(tab, btn) {
+  ['request','history','approve'].forEach(t => { document.getElementById('leave-tab-' + t).style.display = 'none'; });
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('leave-tab-' + tab).style.display = 'block';
+  btn.classList.add('active');
+  if (tab === 'history') loadLeaveHistory();
+  if (tab === 'approve') loadApproveList();
+}
+
+function filterLeave(status, el) {
+  document.querySelectorAll('#leave-tab-history .filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  const list = document.getElementById('leave-history-list');
+  const leaves = getMyLeaves().filter(l => status === 'all' || l.status === status).sort((a,b) => b.createdAt.localeCompare(a.createdAt));
+  list.innerHTML = leaves.length ? leaves.map(l => leaveCard(l)).join('') : '<div class="empty-state"><div class="empty-icon">📝</div><div class="empty-text">គ្មានទិន្នន័យ</div></div>';
+}
+
+function filterApprove(q) {
+  const list = document.getElementById('approve-list');
+  const pending = getPendingForMe().filter(l => { const s = state.staff.find(x => x.id === l.staffId); return !q || s?.nameKm?.includes(q) || s?.id?.includes(q); });
+  list.innerHTML = pending.length ? pending.map(l => {
+    const s = state.staff.find(x => x.id === l.staffId);
+    return `<div class="card" style="margin-bottom:10px;cursor:pointer" onclick="openApprove('${l.id}')"><div class="user-row" style="padding:0"><div class="avatar" style="background:${s?.color||'#ccc'}22;color:${s?.color||'#333'}">${(s?.nameKm||'?').charAt(0)}</div><div class="user-info"><div class="user-name">${s?.nameKm||l.staffId}</div><div class="user-sub">${leaveTypeLabel(l.type)} • ${l.days} ថ្ងៃ</div></div><span class="badge badge-warning">រង់ចាំ</span></div></div>`;
+  }).join('') : '<div class="empty-state"><div class="empty-icon">✅</div><div class="empty-text">គ្មានការស្នើសុំ</div></div>';
+}
+
+// =====================================================================
+// STAFF MANAGEMENT
+// =====================================================================
+function loadStaffList() {
+  const list = document.getElementById('staff-list');
+  if (!list) return;
+  const visibleStaff = getVisibleStaff();
+  renderStaffList(visibleStaff);
+  // Fill manager dropdown
+  const mgr = document.getElementById('s-manager');
+  if (mgr) {
+    mgr.innerHTML = '<option value="">— គ្មាន —</option>' + state.staff.filter(s => ['Admin','BranchManager','Chief','HRManager'].includes(s.role)).map(s => `<option value="${s.id}">${s.nameKm} (${s.id})</option>`).join('');
   }
 }
 
-async function telegramLogin(telegramID){
-
-  const res = await api({
-    action:"telegramLogin",
-    telegramID
-  });
-
-  if(res.status){
-
-    currentUser = res.user;
-
-    startApp();
-  }
+function renderStaffList(list) {
+  const el = document.getElementById('staff-list');
+  el.innerHTML = list.length ? list.map(s => `<div class="card" style="margin-bottom:10px">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="avatar" style="background:${s.color||'#ccc'}22;color:${s.color||'#333'}">${(s.nameKm||'?').charAt(0)}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:700;font-size:13px">${s.nameKm} <span style="color:var(--text3);font-weight:400">${s.nameEn}</span></div>
+        <div style="font-size:11px;color:var(--text3);font-family:var(--font-en)">${s.id} • ${s.tgId||'No TG'}</div>
+        <div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap">
+          <span class="badge badge-info">${s.role}</span>
+          <span class="badge badge-neutral">${s.branch}</span>
+          ${s.salary ? `<span class="badge badge-success">$${s.salary}</span>` : ''}
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <button class="btn btn-sm btn-outline" onclick="editStaff('${s.id}')">✏️</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteStaff('${s.id}')">🗑️</button>
+      </div>
+    </div>
+  </div>`).join('') : '<div class="empty-state"><div class="empty-icon">👥</div><div class="empty-text">គ្មានបុគ្គលិក</div></div>';
 }
 
-function startApp(){
+function filterStaff(q) {
+  const vis = getVisibleStaff().filter(s => !q || s.nameKm.includes(q) || s.nameEn.toLowerCase().includes(q.toLowerCase()) || s.id.includes(q));
+  renderStaffList(vis);
+}
 
-  document.getElementById("loginCard").classList.add("hidden");
+function filterStaffRole(role, el) {
+  document.querySelectorAll('#page-staff .filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  const vis = getVisibleStaff().filter(s => role === 'all' || s.role === role);
+  renderStaffList(vis);
+}
 
-  document.getElementById("app").classList.remove("hidden");
+function openAddStaff() {
+  document.getElementById('staff-modal-title').textContent = 'បន្ថែមបុគ្គលិក';
+  document.getElementById('edit-staff-id').value = '';
+  clearStaffForm();
+  openModal('staff-modal');
+}
 
-  document.getElementById("welcome").innerHTML =
-    "Welcome : " + currentUser.name +
-    " (" + currentUser.role + ")";
+function editStaff(id) {
+  const s = state.staff.find(x => x.id === id);
+  if (!s) return;
+  document.getElementById('staff-modal-title').textContent = 'កែប្រែបុគ្គលិក';
+  document.getElementById('edit-staff-id').value = id;
+  document.getElementById('s-staff-id').value = s.id;
+  document.getElementById('s-name-km').value = s.nameKm;
+  document.getElementById('s-name-en').value = s.nameEn;
+  document.getElementById('s-tg-id').value = s.tgId;
+  document.getElementById('s-role').value = s.role;
+  document.getElementById('s-branch').value = s.branch;
+  document.getElementById('s-manager').value = s.managerId||'';
+  document.getElementById('s-salary').value = s.salary;
+  document.getElementById('s-join-date').value = s.joinDate;
+  openModal('staff-modal');
+}
 
+function saveStaff() {
+  const editId = document.getElementById('edit-staff-id').value;
+  const staffId = document.getElementById('s-staff-id').value.trim();
+  const nameKm = document.getElementById('s-name-km').value.trim();
+  const nameEn = document.getElementById('s-name-en').value.trim();
+  if (!staffId || !nameKm || !nameEn) { showToast('បំពេញព័ត៌មានចាំបាច់!', 'error'); return; }
+  const s = { id: staffId, nameKm, nameEn, tgId: document.getElementById('s-tg-id').value.trim(), role: document.getElementById('s-role').value, branch: document.getElementById('s-branch').value, managerId: document.getElementById('s-manager').value, salary: parseFloat(document.getElementById('s-salary').value)||0, password: document.getElementById('s-password').value||'123456', joinDate: document.getElementById('s-join-date').value, color: randomColor() };
+  if (editId) { const i = state.staff.findIndex(x => x.id === editId); if (i >= 0) { s.color = state.staff[i].color; state.staff[i] = s; } }
+  else { if (state.staff.find(x => x.id === staffId)) { showToast('Staff ID ស្ទួន!', 'error'); return; } state.staff.push(s); }
+  saveAll(); apiRequest('staff', { action: editId ? 'update' : 'add', staff: s });
+  closeModal('staff-modal'); loadStaffList(); loadDashboard();
+  showToast('💾 រក្សាទុកបានជោគជ័យ!', 'success');
+}
+
+function deleteStaff(id) {
+  if (!confirm('លុបបុគ្គលិក ' + id + '?')) return;
+  state.staff = state.staff.filter(s => s.id !== id);
+  saveAll(); apiRequest('staff', { action: 'delete', staffId: id });
+  loadStaffList(); showToast('🗑️ លុបបានជោគជ័យ!', 'success');
+}
+
+function clearStaffForm() {
+  ['s-staff-id','s-name-km','s-name-en','s-tg-id','s-salary','s-join-date','s-password'].forEach(id => { document.getElementById(id).value = ''; });
+}
+
+// =====================================================================
+// REPORTS
+// =====================================================================
+function generateReport() {
+  const type = document.getElementById('report-type').value;
+  const from = document.getElementById('report-from').value;
+  const to = document.getElementById('report-to').value;
+  const branch = document.getElementById('report-branch').value;
+  const visibleStaff = getVisibleStaff().filter(s => !branch || s.branch === branch);
+  const result = document.getElementById('report-result');
+
+  if (type === 'daily' || type === 'monthly') {
+    const att = state.attendance.filter(a => a.date >= from && a.date <= to && visibleStaff.find(s => s.id === a.staffId));
+    result.innerHTML = `<div class="card" style="padding:0;overflow:hidden"><div class="table-wrap"><table>
+      <thead><tr><th>Staff ID</th><th>ឈ្មោះ</th><th>ថ្ងៃ</th><th>ចូល</th><th>ចេញ</th><th>ស្ថានភាព</th></tr></thead>
+      <tbody>${att.map(a => { const s=visibleStaff.find(x=>x.id===a.staffId); const late=a.scanIn>CONFIG.WORK_START; return `<tr><td>${a.staffId}</td><td>${s?.nameKm||''}</td><td>${a.date}</td><td>${a.scanIn||'—'}</td><td>${a.scanOut||'—'}</td><td><span class="badge ${late?'badge-warning':'badge-success'}">${late?'យឺត':'ធម្មតា'}</span></td></tr>`}).join('')||'<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text3)">គ្មានទិន្នន័យ</td></tr>'}</tbody>
+    </table></div></div>`;
+  } else if (type === 'leave') {
+    const leaves = state.leaves.filter(l => l.from >= from && l.to <= to && visibleStaff.find(s => s.id === l.staffId));
+    result.innerHTML = `<div class="card" style="padding:0;overflow:hidden"><div class="table-wrap"><table>
+      <thead><tr><th>Staff ID</th><th>ឈ្មោះ</th><th>ប្រភេទ</th><th>ចំនួន</th><th>ស្ថានភាព</th></tr></thead>
+      <tbody>${leaves.map(l => { const s=visibleStaff.find(x=>x.id===l.staffId); const clr={pending:'badge-warning',approved:'badge-success',rejected:'badge-danger'}; return `<tr><td>${l.staffId}</td><td>${s?.nameKm||''}</td><td>${leaveTypeLabel(l.type)}</td><td>${l.days} ថ្ងៃ</td><td><span class="badge ${clr[l.status]||'badge-neutral'}">${statusLabel(l.status)}</span></td></tr>`}).join('')||'<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--text3)">គ្មានទិន្នន័យ</td></tr>'}</tbody>
+    </table></div></div>`;
+  } else if (type === 'salary') {
+    result.innerHTML = `<div class="card" style="padding:0;overflow:hidden"><div class="table-wrap"><table>
+      <thead><tr><th>Staff ID</th><th>ឈ្មោះ</th><th>ប្រាក់ខែ</th><th>ថ្ងៃបម្រើ</th><th>ច្បាប់</th><th>សុទ្ធ</th></tr></thead>
+      <tbody>${visibleStaff.map(s => {
+        const workDays = state.attendance.filter(a => a.staffId === s.id && a.date >= from && a.date <= to).length;
+        const leaveDays = state.leaves.filter(l => l.staffId === s.id && l.from >= from && l.status === 'approved').reduce((sum, l) => sum+l.days, 0);
+        const net = Math.round(s.salary * (workDays / 22));
+        return `<tr><td>${s.id}</td><td>${s.nameKm}</td><td>$${s.salary}</td><td>${workDays}</td><td>${leaveDays}</td><td><b>$${net}</b></td></tr>`;
+      }).join('')}</tbody>
+    </table></div></div>`;
+  }
+  showToast('📊 របាយការណ៍ត្រូវបានបង្ហាញ', 'success');
+}
+
+function exportReport() { showToast('📥 Export មុខងារតម្រូវ Google Sheets API', 'warning'); }
+function exportAttendance() { showToast('📥 Export មុខងារតម្រូវ Google Sheets API', 'warning'); }
+
+// =====================================================================
+// LOCATION SETTINGS
+// =====================================================================
+function loadLocationSettings() {
+  const list = document.getElementById('location-list');
+  if (!list) return;
+  list.innerHTML = state.locations.length ? state.locations.map(l => `<div class="user-row">
+    <div class="avatar avatar-sm" style="background:#e8f4fd;color:var(--primary)">📍</div>
+    <div class="user-info"><div class="user-name">${l.name}</div><div class="user-sub">${l.lat.toFixed(4)}, ${l.lng.toFixed(4)} • ±${l.radius}m • ${l.branch}</div></div>
+    <button class="btn btn-sm btn-danger" onclick="deleteLocation('${l.id}')">🗑️</button>
+  </div>`).join('') : '<div style="text-align:center;color:var(--text3);font-size:13px;padding:16px">គ្មានទីតាំង</div>';
+}
+
+function addLocation() {
+  const name = prompt('ឈ្មោះទីតាំង:'); if (!name) return;
+  const branch = prompt('សាខា (HQ/BRH1/BRH2):') || 'HQ';
+  const radius = parseInt(prompt('កាចចម្ងាយ (m):') || '200');
+  if (state.userGPS) {
+    state.locations.push({ id:'LOC'+Date.now(), name, lat:state.userGPS.lat, lng:state.userGPS.lng, radius, branch });
+  } else {
+    const lat = parseFloat(prompt('Latitude:')||'11.5696');
+    const lng = parseFloat(prompt('Longitude:')||'104.9209');
+    state.locations.push({ id:'LOC'+Date.now(), name, lat, lng, radius, branch });
+  }
+  saveAll(); loadLocationSettings(); showToast('📍 បន្ថែមទីតាំងបានជោគជ័យ!', 'success');
+}
+
+function deleteLocation(id) { state.locations = state.locations.filter(l => l.id !== id); saveAll(); loadLocationSettings(); }
+
+// =====================================================================
+// SETTINGS
+// =====================================================================
+function saveApiUrl() {
+  const url = document.getElementById('api-url').value.trim();
+  CONFIG.API_URL = url; localStorage.setItem('gas_api_url', url);
+  showToast('💾 URL រក្សាទុកបានជោគជ័យ!', 'success');
+}
+
+function testApi() {
+  if (!CONFIG.API_URL) { showToast('បំពេញ API URL!', 'error'); return; }
+  apiRequest('test', {}).then(r => showToast('✅ API ភ្ជាប់បានជោគជ័យ!', 'success')).catch(() => showToast('❌ API ភ្ជាប់មិនបាន!', 'error'));
+}
+
+function saveWorkHours() {
+  CONFIG.WORK_START = document.getElementById('work-start').value;
+  CONFIG.WORK_END = document.getElementById('work-end').value;
+  CONFIG.LATE_THRESHOLD = parseInt(document.getElementById('late-threshold').value);
+  localStorage.setItem('work_start', CONFIG.WORK_START);
+  localStorage.setItem('work_end', CONFIG.WORK_END);
+  localStorage.setItem('late_threshold', CONFIG.LATE_THRESHOLD);
+  showToast('💾 ម៉ោងធ្វើការរក្សាទុកបាន!', 'success');
+}
+
+function clearAllData() {
+  if (!confirm('លុបទិន្នន័យទាំងអស់?')) return;
+  localStorage.clear(); location.reload();
+}
+
+function clearTodayData() {
+  const today = todayStr();
+  state.attendance = state.attendance.filter(a => a.date !== today);
+  saveAll(); loadAttendance(); loadDashboard();
+  showToast('🗑️ ទិន្នន័យថ្ងៃនេះត្រូវបានលុប!', 'success');
+}
+
+function clearAttendance() {
+  if (!confirm('លុបទិន្នន័យវត្តមានទាំងអស់?')) return;
+  state.attendance = []; saveAll(); loadAttendance();
+  showToast('🗑️ ទិន្នន័យវត្តមានត្រូវបានលុប!', 'success');
+}
+
+function filterAtt(period, el) {
+  document.querySelectorAll('#page-attendance .filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  // just reload — full filter logic could extend here
   loadAttendance();
 }
 
-function logout(){
-
-  currentUser = null;
-
-  location.reload();
-}
-
-function showPage(page){
-
-  document.getElementById("dashboard").classList.add("hidden");
-  document.getElementById("leave").classList.add("hidden");
-
-  document.getElementById(page).classList.remove("hidden");
-}
-
-function getLocation(){
-
-  return new Promise((resolve,reject)=>{
-
-    navigator.geolocation.getCurrentPosition(pos=>{
-
-      resolve({
-        lat:pos.coords.latitude,
-        lng:pos.coords.longitude
-      });
-
+// =====================================================================
+// API (Google Apps Script)
+// =====================================================================
+async function apiRequest(endpoint, data) {
+  if (!CONFIG.API_URL) return null;
+  try {
+    const res = await fetch(CONFIG.API_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ endpoint, ...data })
     });
-
-  });
+    return res;
+  } catch (e) { console.warn('API error:', e); return null; }
 }
 
-async function checkIn(){
-
-  const loc = await getLocation();
-
-  const res = await api({
-    action:"checkin",
-    staffID:currentUser.staffID,
-    name:currentUser.name,
-    branch:currentUser.branch,
-    lat:loc.lat,
-    lng:loc.lng
-  });
-
-  alert(res.message);
-
-  loadAttendance();
+function notifyApprovers(leave, chain) {
+  // Would send Telegram notification via bot in production
+  console.log('Notify approvers:', chain, 'for leave:', leave.id);
 }
 
-async function checkOut(){
-
-  const res = await api({
-    action:"checkout",
-    staffID:currentUser.staffID
-  });
-
-  alert("Checked Out");
-
-  loadAttendance();
+// =====================================================================
+// UTILITIES
+// =====================================================================
+function getVisibleStaff() {
+  if (!state.currentUser) return [];
+  const u = state.currentUser;
+  if (['Admin','HRManager'].includes(u.role)) return state.staff;
+  if (u.role === 'BranchManager') return state.staff.filter(s => s.branch === u.branch);
+  if (u.role === 'Chief') return getSubordinates(u.id);
+  return [state.staff.find(s => s.id === u.id)].filter(Boolean);
 }
 
-async function loadAttendance(){
-
-  const res = await api({
-    action:"getAttendance",
-    role:currentUser.role,
-    branch:currentUser.branch,
-    staffID:currentUser.staffID
-  });
-
-  let html = "";
-
-  res.data.forEach(r=>{
-
-    html += `
-      <tr>
-        <td>${r[0]}</td>
-        <td>${r[2]}</td>
-        <td>${r[3]}</td>
-        <td>${r[4]}</td>
-        <td>${r[5]}</td>
-      </tr>
-    `;
-  });
-
-  document.getElementById("attendanceBody").innerHTML = html;
+function getSubordinates(managerId) {
+  const direct = state.staff.filter(s => s.managerId === managerId);
+  return [state.staff.find(s => s.id === managerId), ...direct.flatMap(s => getSubordinates(s.id))].filter(Boolean);
 }
 
-async function submitLeave(){
-
-  const res = await api({
-    action:"leaveRequest",
-    staffID:currentUser.staffID,
-    name:currentUser.name,
-    fromDate:document.getElementById("fromDate").value,
-    toDate:document.getElementById("toDate").value,
-    days:document.getElementById("days").value,
-    reason:document.getElementById("reason").value,
-    manager1:"MGR001",
-    manager2:"DIR001",
-    manager3:"CEO001"
-  });
-
-  if(res.status){
-    alert("Leave Submitted");
-  }
+function distMeters(lat1, lng1, lat2, lng2) {
+  const R = 6371000, dLat = (lat2-lat1)*Math.PI/180, dLng = (lng2-lng1)*Math.PI/180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
 }
 
-function clearData(){
+function todayStr() { return new Date().toISOString().slice(0,10); }
 
-  document.getElementById("attendanceBody").innerHTML = "";
+function leaveTypeLabel(t) { return { annual:'🌴 ប្រចាំឆ្នាំ', sick:'🏥 ឈឺ', personal:'👤 ផ្ទាល់ខ្លួន', maternity:'👶 សម្រាលកូន', special:'⭐ ពិសេស', unpaid:'💸 គ្មានប្រាក់' }[t] || t; }
+function statusLabel(s) { return { pending:'រង់ចាំ', approved:'អនុម័ត', rejected:'បដិសេធ' }[s] || s; }
+function randomColor() { const c = ['#0A3D62','#1565A0','#2196F3','#00C9A7','#F7A928','#E63946','#8E44AD','#16A085']; return c[Math.floor(Math.random()*c.length)]; }
+
+function showToast(msg, type='') {
+  const t = document.getElementById('toast'); t.textContent = msg; t.className = 'show ' + type;
+  setTimeout(() => { t.className = ''; }, 3000);
 }
 
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 </script>
 
+<!--
+================================================================================
+GOOGLE APPS SCRIPT BACKEND CODE
+================================================================================
+Create a new Google Apps Script project at https://script.google.com
+and paste the following code into Code.gs, then deploy as Web App.
+
+Set execution as "Me" and access as "Anyone".
+Copy the deployment URL and paste it into Settings > API URL in the app.
+
+--- Code.gs ---
+
+const SS_ID = 'YOUR_GOOGLE_SHEET_ID'; // Replace with your Spreadsheet ID
+const SHEET_NAMES = {
+  staff: 'Staff',
+  attendance: 'Attendance',
+  leaves: 'Leaves',
+  locations: 'Locations',
+  settings: 'Settings'
+};
+
+function doPost(e) {
+  try {
+    const data = JSON.parse(e.postData.contents);
+    let result;
+    switch(data.endpoint) {
+      case 'attendance': result = handleAttendance(data); break;
+      case 'leave': result = handleLeave(data); break;
+      case 'staff': result = handleStaff(data); break;
+      case 'report': result = handleReport(data); break;
+      case 'test': result = {status:'ok', message:'Connected!'}; break;
+      default: result = {error:'Unknown endpoint'};
+    }
+    return ContentService.createTextOutput(JSON.stringify(result))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch(err) {
+    return ContentService.createTextOutput(JSON.stringify({error: err.message}))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doGet(e) {
+  const action = e.parameter.action;
+  const sheet_name = e.parameter.sheet || 'Staff';
+  const ss = SpreadsheetApp.openById(SS_ID);
+  const sheet = ss.getSheetByName(sheet_name);
+  const data = sheet ? sheet.getDataRange().getValues() : [];
+  const headers = data[0] || [];
+  const rows = data.slice(1).map(row => {
+    const obj = {};
+    headers.forEach((h, i) => obj[h] = row[i]);
+    return obj;
+  });
+  return ContentService.createTextOutput(JSON.stringify(rows))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function handleAttendance(data) {
+  const ss = SpreadsheetApp.openById(SS_ID);
+  let sheet = ss.getSheetByName(SHEET_NAMES.attendance);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_NAMES.attendance);
+    sheet.appendRow(['ID','StaffID','Date','ScanIn','ScanOut','Lat','Lng','Branch','CreatedAt']);
+  }
+  if (data.action === 'scan') {
+    const today = Utilities.formatDate(new Date(), 'Asia/Phnom_Penh', 'yyyy-MM-dd');
+    // Find existing row for today
+    const values = sheet.getDataRange().getValues();
+    let found = -1;
+    for (let i = 1; i < values.length; i++) {
+      if (values[i][1] == data.staffId && values[i][2] == data.date) { found = i+1; break; }
+    }
+    if (data.type === 'in' && found === -1) {
+      sheet.appendRow(['AT'+Date.now(), data.staffId, data.date, data.time, '', data.lat||'', data.lng||'', '', new Date()]);
+    } else if (data.type === 'out' && found > 0) {
+      sheet.getRange(found, 5).setValue(data.time); // ScanOut column
+    }
+    return {status:'ok'};
+  }
+  return {status:'error', message:'Unknown attendance action'};
+}
+
+function handleLeave(data) {
+  const ss = SpreadsheetApp.openById(SS_ID);
+  let sheet = ss.getSheetByName(SHEET_NAMES.leaves);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_NAMES.leaves);
+    sheet.appendRow(['ID','StaffID','Type','From','To','Days','Reason','Status','Approvers','CreatedAt']);
+  }
+  if (data.action === 'submit') {
+    const l = data.leave;
+    sheet.appendRow([l.id, l.staffId, l.type, l.from, l.to, l.days, l.reason, l.status, JSON.stringify(l.approvers), l.createdAt]);
+    // Notify via Telegram Bot (optional)
+    notifyTelegram(l);
+    return {status:'ok'};
+  }
+  if (data.action === 'process') {
+    const values = sheet.getDataRange().getValues();
+    for (let i = 1; i < values.length; i++) {
+      if (values[i][0] == data.leaveId) {
+        sheet.getRange(i+1, 8).setValue(data.decision);
+        break;
+      }
+    }
+    return {status:'ok'};
+  }
+  return {status:'error'};
+}
+
+function handleStaff(data) {
+  const ss = SpreadsheetApp.openById(SS_ID);
+  let sheet = ss.getSheetByName(SHEET_NAMES.staff);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_NAMES.staff);
+    sheet.appendRow(['ID','NameKm','NameEn','TelegramID','Role','Branch','ManagerID','Salary','Password','JoinDate','Color']);
+  }
+  if (data.action === 'add') {
+    const s = data.staff;
+    sheet.appendRow([s.id, s.nameKm, s.nameEn, s.tgId, s.role, s.branch, s.managerId, s.salary, s.password, s.joinDate, s.color]);
+    return {status:'ok'};
+  }
+  if (data.action === 'update') {
+    const s = data.staff;
+    const values = sheet.getDataRange().getValues();
+    for (let i = 1; i < values.length; i++) {
+      if (values[i][0] == s.id) {
+        sheet.getRange(i+1, 1, 1, 11).setValues([[s.id, s.nameKm, s.nameEn, s.tgId, s.role, s.branch, s.managerId, s.salary, s.password, s.joinDate, s.color]]);
+        break;
+      }
+    }
+    return {status:'ok'};
+  }
+  if (data.action === 'delete') {
+    const values = sheet.getDataRange().getValues();
+    for (let i = 1; i < values.length; i++) {
+      if (values[i][0] == data.staffId) { sheet.deleteRow(i+1); break; }
+    }
+    return {status:'ok'};
+  }
+  return {status:'error'};
+}
+
+function notifyTelegram(leave) {
+  const BOT_TOKEN = 'YOUR_TELEGRAM_BOT_TOKEN';
+  // Get approver Telegram IDs and send notification
+  // (Implement based on your staff data)
+}
+
+function setupSheets() {
+  const ss = SpreadsheetApp.openById(SS_ID);
+  ['Staff','Attendance','Leaves','Locations','Settings'].forEach(name => {
+    if (!ss.getSheetByName(name)) ss.insertSheet(name);
+  });
+}
+
+================================================================================
+END OF GOOGLE APPS SCRIPT CODE
+================================================================================
+-->
 </body>
 </html>
