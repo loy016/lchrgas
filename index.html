@@ -1,1896 +1,366 @@
 <!DOCTYPE html>
-<html lang="km">
+<html>
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>វត្តមានបុគ្គលិក | HR Attendance</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Telegram Attendance App</title>
+
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+
 <style>
-  :root {
-    --bg: #0d0f14;
-    --bg2: #141720;
-    --bg3: #1c2030;
-    --card: #1e2235;
-    --card2: #252a3d;
-    --border: #2e3450;
-    --accent: #4f8ef7;
-    --accent2: #7b5cf0;
-    --green: #22c97a;
-    --red: #f74f6a;
-    --orange: #f7a24f;
-    --yellow: #f7d44f;
-    --text: #e8eaf6;
-    --text2: #9098b8;
-    --text3: #5a6285;
-    --shadow: 0 8px 32px rgba(0,0,0,0.4);
-    --radius: 16px;
-    --radius-sm: 10px;
-    --font: 'Kantumruy Pro', sans-serif;
-    --mono: 'DM Mono', monospace;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; overflow-x: hidden; }
 
-  /* SCROLLBAR */
-  ::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-track { background: var(--bg2); } ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial;
+}
 
-  /* LAYOUT */
-  #app { min-height: 100vh; display: flex; flex-direction: column; }
-  .page { display: none; flex-direction: column; flex: 1; animation: fadeIn .25s ease; }
-  .page.active { display: flex; }
-  @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+body{
+background:#f4f7fb;
+padding:20px;
+}
 
-  /* LOGIN */
-  #loginPage { background: linear-gradient(145deg, #0d0f14 0%, #111827 50%, #0d1520 100%); justify-content: center; align-items: center; padding: 24px; position: relative; overflow: hidden; }
-  #loginPage::before { content:''; position:absolute; top:-100px; left:-100px; width:400px; height:400px; background: radial-gradient(circle, rgba(79,142,247,.12) 0%, transparent 70%); }
-  #loginPage::after { content:''; position:absolute; bottom:-80px; right:-80px; width:300px; height:300px; background: radial-gradient(circle, rgba(123,92,240,.1) 0%, transparent 70%); }
-  .login-box { background: var(--card); border: 1px solid var(--border); border-radius: 24px; padding: 40px 32px; width: 100%; max-width: 380px; position: relative; z-index:1; box-shadow: var(--shadow); }
-  .login-logo { text-align:center; margin-bottom: 32px; }
-  .login-logo .icon-wrap { width: 72px; height: 72px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border-radius: 20px; display: inline-flex; align-items:center; justify-content:center; margin-bottom:16px; box-shadow: 0 0 40px rgba(79,142,247,.3); }
-  .login-logo h1 { font-size: 22px; font-weight: 700; color: var(--text); }
-  .login-logo p { font-size: 13px; color: var(--text2); margin-top: 4px; }
-  .form-group { margin-bottom: 16px; }
-  .form-group label { display:block; font-size: 12px; color: var(--text2); margin-bottom: 6px; font-weight:500; letter-spacing:.5px; text-transform:uppercase; }
-  .form-group input, .form-group select, .form-group textarea { width:100%; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; color: var(--text); font-family: var(--font); font-size: 14px; outline: none; transition: border-color .2s, box-shadow .2s; }
-  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,142,247,.15); }
-  .form-group select option { background: var(--bg2); color: var(--text); }
-  .form-group textarea { resize: vertical; min-height: 80px; }
-  .btn { display:inline-flex; align-items:center; justify-content:center; gap: 8px; padding: 13px 20px; border-radius: var(--radius-sm); font-family: var(--font); font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: all .2s; width: 100%; }
-  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; box-shadow: 0 4px 20px rgba(79,142,247,.35); }
-  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(79,142,247,.45); }
-  .btn-primary:active { transform: translateY(0); }
-  .btn-green { background: linear-gradient(135deg, #22c97a, #16a057); color:#fff; box-shadow: 0 4px 16px rgba(34,201,122,.3); }
-  .btn-red { background: linear-gradient(135deg, #f74f6a, #c93244); color:#fff; box-shadow: 0 4px 16px rgba(247,79,106,.3); }
-  .btn-orange { background: linear-gradient(135deg, #f7a24f, #d97a28); color:#fff; }
-  .btn-ghost { background: var(--card2); color: var(--text2); border: 1px solid var(--border); }
-  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
-  .btn-sm { padding: 8px 14px; font-size: 12px; width: auto; border-radius: 8px; }
-  .btn-icon { width: 36px; height: 36px; padding: 0; border-radius: 10px; }
-  .error-msg { background: rgba(247,79,106,.12); border: 1px solid rgba(247,79,106,.3); color: #f74f6a; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; display:none; }
+.card{
+background:white;
+padding:20px;
+border-radius:15px;
+margin-bottom:15px;
+box-shadow:0 2px 10px rgba(0,0,0,0.1);
+}
 
-  /* TOP BAR */
-  .topbar { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 0 16px; height: 60px; display: flex; align-items: center; justify-content: space-between; position: sticky; top:0; z-index: 100; }
-  .topbar-left { display:flex; align-items:center; gap: 10px; }
-  .topbar-right { display:flex; align-items:center; gap: 8px; }
-  .topbar h2 { font-size: 16px; font-weight: 700; }
-  .avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent2)); display:inline-flex; align-items:center; justify-content:center; font-size: 13px; font-weight: 700; color: #fff; flex-shrink:0; }
-  .badge { background: var(--red); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 10px; }
-  .badge-green { background: var(--green); }
-  .badge-orange { background: var(--orange); }
-  .badge-blue { background: var(--accent); }
+input,select,button,textarea{
+width:100%;
+padding:12px;
+margin-top:10px;
+border-radius:10px;
+border:1px solid #ddd;
+}
 
-  /* BOTTOM NAV */
-  .bottomnav { background: var(--bg2); border-top: 1px solid var(--border); display: flex; padding: 8px 4px 12px; position: sticky; bottom:0; z-index:100; }
-  .nav-item { flex: 1; display:flex; flex-direction:column; align-items:center; gap:4px; padding: 6px 4px; cursor:pointer; transition: color .2s; color: var(--text3); border-radius: 12px; }
-  .nav-item.active { color: var(--accent); }
-  .nav-item svg { width: 22px; height: 22px; }
-  .nav-item span { font-size: 10px; font-weight: 500; }
-  .nav-badge { position:absolute; top:-2px; right:-2px; background: var(--red); color:#fff; font-size:9px; font-weight:700; padding:1px 4px; border-radius:6px; }
-  .nav-icon-wrap { position:relative; }
+button{
+background:#1e88e5;
+color:white;
+font-weight:bold;
+border:none;
+cursor:pointer;
+}
 
-  /* MAIN CONTENT */
-  .content { flex: 1; overflow-y: auto; padding: 16px; padding-bottom: 8px; }
+button:hover{
+background:#1565c0;
+}
 
-  /* CARDS */
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
-  .card-header { display:flex; align-items:center; justify-content:space-between; margin-bottom: 12px; }
-  .card-title { font-size: 14px; font-weight: 700; color: var(--text); }
-  .card-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+h2{
+margin-bottom:15px;
+}
 
-  /* STATS GRID */
-  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-  .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; position:relative; overflow:hidden; }
-  .stat-card::before { content:''; position:absolute; top:-20px; right:-20px; width:80px; height:80px; border-radius:50%; opacity:.08; }
-  .stat-card.blue::before { background: var(--accent); }
-  .stat-card.green::before { background: var(--green); }
-  .stat-card.red::before { background: var(--red); }
-  .stat-card.orange::before { background: var(--orange); }
-  .stat-num { font-size: 28px; font-weight: 700; font-family: var(--mono); }
-  .stat-num.blue { color: var(--accent); }
-  .stat-num.green { color: var(--green); }
-  .stat-num.red { color: var(--red); }
-  .stat-num.orange { color: var(--orange); }
-  .stat-label { font-size: 11px; color: var(--text2); margin-top: 2px; font-weight: 500; }
+.table{
+overflow:auto;
+}
 
-  /* LIST ITEMS */
-  .list-item { display:flex; align-items:center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
-  .list-item:last-child { border-bottom: none; }
-  .list-item-info { flex: 1; min-width: 0; }
-  .list-item-name { font-size: 14px; font-weight: 600; color: var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .list-item-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
-  .list-item-right { text-align:right; flex-shrink:0; }
+table{
+width:100%;
+border-collapse:collapse;
+}
 
-  /* STATUS CHIPS */
-  .chip { display:inline-flex; align-items:center; gap: 4px; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
-  .chip-green { background: rgba(34,201,122,.15); color: var(--green); }
-  .chip-red { background: rgba(247,79,106,.15); color: var(--red); }
-  .chip-orange { background: rgba(247,162,79,.15); color: var(--orange); }
-  .chip-blue { background: rgba(79,142,247,.15); color: var(--accent); }
-  .chip-purple { background: rgba(123,92,240,.15); color: var(--accent2); }
-  .chip::before { content:''; width:5px; height:5px; border-radius:50%; background:currentColor; }
+table th,table td{
+border:1px solid #ddd;
+padding:10px;
+font-size:12px;
+}
 
-  /* ATTENDANCE SCAN */
-  .scan-wrap { text-align:center; padding: 24px 16px; }
-  .scan-circle { width: 160px; height: 160px; border-radius: 50%; background: linear-gradient(135deg, rgba(79,142,247,.15), rgba(123,92,240,.15)); border: 2px solid rgba(79,142,247,.3); display:inline-flex; align-items:center; justify-content:center; margin: 0 auto 20px; position:relative; cursor:pointer; transition: all .3s; }
-  .scan-circle:hover { transform: scale(1.04); border-color: var(--accent); }
-  .scan-circle.scanning { animation: scanPulse 1.5s infinite; }
-  .scan-circle.success { border-color: var(--green); background: rgba(34,201,122,.1); }
-  .scan-circle.error { border-color: var(--red); background: rgba(247,79,106,.1); }
-  @keyframes scanPulse { 0%,100%{box-shadow:0 0 0 0 rgba(79,142,247,.4)} 50%{box-shadow:0 0 0 20px rgba(79,142,247,0)} }
-  .scan-ring { position:absolute; inset:-8px; border-radius:50%; border: 1px solid rgba(79,142,247,.2); }
-  .scan-ring2 { position:absolute; inset:-16px; border-radius:50%; border: 1px solid rgba(79,142,247,.1); }
-  .scan-time { font-size: 32px; font-weight: 700; font-family: var(--mono); color: var(--text); margin-bottom: 4px; }
-  .scan-date { font-size: 13px; color: var(--text2); margin-bottom: 20px; }
-  .location-info { background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; display:flex; align-items:center; gap: 8px; margin-bottom: 16px; font-size: 12px; color: var(--text2); }
-  .location-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex-shrink:0; animation: blink 2s infinite; }
-  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+.success{
+color:green;
+}
 
-  /* TABS */
-  .tabs { display:flex; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 4px; gap: 4px; margin-bottom: 16px; }
-  .tab { flex:1; text-align:center; padding: 8px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor:pointer; color: var(--text2); transition: all .2s; }
-  .tab.active { background: var(--card); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+.error{
+color:red;
+}
 
-  /* TABLE */
-  .table-wrap { overflow-x: auto; margin: -16px; padding: 0 16px; }
-  table { width: 100%; border-collapse: collapse; min-width: 500px; }
-  th { text-align:left; padding: 10px 12px; font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .5px; background: var(--bg2); border-bottom: 1px solid var(--border); }
-  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid var(--border); color: var(--text); }
-  tr:last-child td { border-bottom: none; }
-  tr:hover td { background: rgba(255,255,255,.02); }
+.nav{
+display:flex;
+gap:10px;
+margin-bottom:15px;
+}
 
-  /* MODAL */
-  .modal-overlay { position:fixed; inset:0; background: rgba(0,0,0,.7); z-index: 200; display:none; align-items:flex-end; justify-content:center; backdrop-filter: blur(4px); }
-  .modal-overlay.active { display:flex; animation: fadeIn .2s; }
-  .modal { background: var(--bg2); border: 1px solid var(--border); border-radius: 24px 24px 0 0; width:100%; max-width: 480px; padding: 0 0 24px; max-height: 90vh; overflow-y: auto; }
-  .modal-handle { width: 40px; height: 4px; background: var(--border); border-radius: 2px; margin: 12px auto 0; }
-  .modal-title { font-size: 16px; font-weight: 700; padding: 16px 20px 0; }
-  .modal-body { padding: 16px 20px 0; }
-  .modal-actions { display:flex; gap: 10px; padding: 16px 20px 0; }
+.nav button{
+flex:1;
+}
 
-  /* SECTION TITLE */
-  .section-title { font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+.hidden{
+display:none;
+}
 
-  /* SEARCH */
-  .search-wrap { position:relative; margin-bottom: 14px; }
-  .search-wrap input { padding-left: 38px; }
-  .search-icon { position:absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text3); pointer-events:none; }
-
-  /* ROLE BADGE */
-  .role-badge { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; text-transform:uppercase; letter-spacing:.5px; }
-  .role-admin { background: rgba(123,92,240,.2); color: var(--accent2); }
-  .role-hr { background: rgba(247,162,79,.2); color: var(--orange); }
-  .role-bm { background: rgba(79,142,247,.2); color: var(--accent); }
-  .role-chief { background: rgba(34,201,122,.2); color: var(--green); }
-  .role-staff { background: rgba(90,98,133,.2); color: var(--text2); }
-
-  /* PROGRESS BAR */
-  .progress-bar { background: var(--bg3); border-radius: 4px; height: 6px; overflow:hidden; margin-top: 6px; }
-  .progress-fill { height: 100%; border-radius: 4px; transition: width .5s ease; }
-
-  /* DIVIDER */
-  .divider { height: 1px; background: var(--border); margin: 12px 0; }
-
-  /* INFO ROW */
-  .info-row { display:flex; justify-content:space-between; align-items:center; padding: 8px 0; border-bottom: 1px solid rgba(46,52,80,.5); }
-  .info-row:last-child { border-bottom:none; }
-  .info-label { font-size: 12px; color: var(--text2); }
-  .info-value { font-size: 13px; font-weight: 600; color: var(--text); }
-
-  /* TOAST */
-  #toast { position:fixed; top: 16px; left:50%; transform:translateX(-50%); background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 18px; font-size: 13px; font-weight: 600; z-index: 999; display:none; white-space:nowrap; box-shadow: var(--shadow); }
-  #toast.show { display:block; animation: toastIn .3s ease; }
-  @keyframes toastIn { from{opacity:0;transform:translateX(-50%) translateY(-10px)} to{opacity:1;transform:translateX(-50%) translateY(0)} }
-
-  /* LOADING */
-  .spinner { width: 20px; height: 20px; border: 2px solid rgba(255,255,255,.2); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
-  @keyframes spin { to{transform:rotate(360deg)} }
-
-  /* EMPTY STATE */
-  .empty-state { text-align:center; padding: 48px 24px; color: var(--text3); }
-  .empty-state svg { opacity:.3; margin-bottom: 12px; }
-  .empty-state p { font-size: 14px; }
-
-  /* LEAVE REQUEST */
-  .leave-type-grid { display:grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 12px; }
-  .leave-type-btn { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 6px; text-align:center; cursor:pointer; transition: all .2s; font-size: 11px; color: var(--text2); }
-  .leave-type-btn.selected { border-color: var(--accent); color: var(--accent); background: rgba(79,142,247,.1); }
-
-  /* APPROVAL CHAIN */
-  .approval-chain { display:flex; flex-direction:column; gap: 0; }
-  .approval-step { display:flex; gap: 12px; }
-  .approval-step-line { display:flex; flex-direction:column; align-items:center; }
-  .approval-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--border); flex-shrink:0; margin-top: 4px; }
-  .approval-dot.done { background: var(--green); }
-  .approval-dot.pending { background: var(--orange); animation: blink 2s infinite; }
-  .approval-dot.rejected { background: var(--red); }
-  .approval-line { width: 2px; flex:1; background: var(--border); min-height: 24px; }
-  .approval-step:last-child .approval-line { display:none; }
-  .approval-content { flex:1; padding-bottom: 16px; }
-  .approval-name { font-size: 13px; font-weight: 600; }
-  .approval-date { font-size: 11px; color: var(--text2); }
-  .approval-note { font-size: 12px; color: var(--text2); font-style:italic; margin-top: 2px; }
-
-  /* CALENDAR */
-  .cal-grid { display:grid; grid-template-columns: repeat(7,1fr); gap: 3px; }
-  .cal-day-head { text-align:center; font-size: 10px; color: var(--text3); padding: 4px 0; font-weight: 600; }
-  .cal-day { text-align:center; padding: 6px 2px; border-radius: 8px; font-size: 12px; cursor:pointer; position:relative; }
-  .cal-day.present { background: rgba(34,201,122,.15); color: var(--green); font-weight:600; }
-  .cal-day.absent { background: rgba(247,79,106,.15); color: var(--red); font-weight:600; }
-  .cal-day.late { background: rgba(247,162,79,.15); color: var(--orange); font-weight:600; }
-  .cal-day.leave { background: rgba(79,142,247,.15); color: var(--accent); font-weight:600; }
-  .cal-day.today { border: 1px solid var(--accent); }
-  .cal-day.other-month { opacity:.3; }
-
-  /* PROFILE */
-  .profile-header { background: linear-gradient(135deg, var(--card), var(--card2)); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 12px; display:flex; gap: 16px; align-items:center; }
-  .profile-avatar { width: 64px; height: 64px; border-radius: 16px; background: linear-gradient(135deg, var(--accent), var(--accent2)); display:flex; align-items:center; justify-content:center; font-size: 24px; font-weight: 700; flex-shrink:0; }
-  .profile-name { font-size: 18px; font-weight: 700; }
-  .profile-id { font-size: 12px; color: var(--text2); font-family: var(--mono); margin-top: 2px; }
-  .profile-role-wrap { display:flex; gap: 6px; margin-top: 6px; }
-
-  /* BRANCH SELECTOR */
-  .branch-chips { display:flex; gap: 6px; flex-wrap:wrap; margin-bottom: 14px; }
-  .branch-chip { padding: 5px 12px; border-radius: 20px; font-size: 12px; border: 1px solid var(--border); cursor:pointer; color: var(--text2); transition: all .2s; }
-  .branch-chip.active { border-color: var(--accent); background: rgba(79,142,247,.1); color: var(--accent); }
-
-  /* SALARY CARD */
-  .salary-card { background: linear-gradient(135deg, #1a2040, #1c1535); border: 1px solid rgba(123,92,240,.3); border-radius: var(--radius); padding: 20px; margin-bottom: 12px; position:relative; overflow:hidden; }
-  .salary-card::after { content:''; position:absolute; top:-30px; right:-30px; width:120px; height:120px; border-radius:50%; background: radial-gradient(circle, rgba(123,92,240,.15), transparent 70%); }
-  .salary-amount { font-size: 28px; font-weight: 700; font-family: var(--mono); color: var(--text); }
-  .salary-label { font-size: 12px; color: var(--text2); margin-bottom: 8px; }
-  .salary-breakdown { display:grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
-  .salary-item { background: rgba(255,255,255,.04); border-radius: 10px; padding: 10px; }
-  .salary-item-label { font-size: 10px; color: var(--text3); text-transform:uppercase; letter-spacing:.5px; }
-  .salary-item-val { font-size: 14px; font-weight: 700; margin-top: 2px; }
-
-  /* NOTIFICATION */
-  .notif-item { display:flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
-  .notif-icon { width: 36px; height: 36px; border-radius: 10px; flex-shrink:0; display:flex; align-items:center; justify-content:center; }
-  .notif-icon.green { background: rgba(34,201,122,.15); color: var(--green); }
-  .notif-icon.orange { background: rgba(247,162,79,.15); color: var(--orange); }
-  .notif-icon.red { background: rgba(247,79,106,.15); color: var(--red); }
-  .notif-icon.blue { background: rgba(79,142,247,.15); color: var(--accent); }
-  .notif-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink:0; margin-top: 6px; }
-  .notif-dot.read { background: transparent; }
-
-  /* ANIMATED COUNTER */
-  @keyframes countUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
-
-  /* RESPONSIVE */
-  @media(min-width:600px){
-    .stats-grid{grid-template-columns:repeat(4,1fr);}
-    .content{max-width:600px;margin:0 auto;}
-  }
 </style>
 </head>
+
 <body>
-<div id="app">
-  <!-- LOGIN PAGE -->
-  <div class="page active" id="loginPage">
-    <div class="login-box">
-      <div class="login-logo">
-        <div class="icon-wrap">
-          <svg width="36" height="36" fill="none" viewBox="0 0 24 24">
-            <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
-            <circle cx="9" cy="7" r="4" stroke="#fff" stroke-width="2"/>
-            <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-        </div>
-        <h1>HR Attendance</h1>
-        <p>ប្រព័ន្ធចុះបញ្ជីវត្តមានបុគ្គលិក</p>
-      </div>
-      <div id="telegramLoginInfo" style="display:none;background:rgba(79,142,247,.1);border:1px solid rgba(79,142,247,.3);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:12px;color:var(--accent);text-align:center;">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="vertical-align:middle;margin-right:4px;"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" fill="currentColor"/></svg>
-        Telegram Login Auto-Detected
-      </div>
-      <div id="loginError" class="error-msg"></div>
-      <div class="form-group">
-        <label>Staff ID ឬ Telegram Username</label>
-        <input type="text" id="loginUser" placeholder="ឧ. EMP001 ឬ @username" value="admin"/>
-      </div>
-      <div class="form-group">
-        <label>លេខសំងាត់ (Password)</label>
-        <input type="password" id="loginPass" placeholder="••••••••" value="admin123"/>
-      </div>
-      <button class="btn btn-primary" onclick="doLogin()" id="loginBtn">
-        <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        ចូលប្រព័ន្ធ
-      </button>
-      <div style="text-align:center;margin-top:14px;font-size:11px;color:var(--text3);">
-        Demo: admin/admin123 | hr/hr123 | bm/bm123 | staff/staff123
-      </div>
-    </div>
-  </div>
 
-  <!-- MAIN APP PAGE -->
-  <div class="page" id="mainPage">
-    <!-- TOP BAR -->
-    <div class="topbar">
-      <div class="topbar-left">
-        <div class="avatar" id="topAvatar">A</div>
-        <div>
-          <div style="font-size:14px;font-weight:700;" id="topName">Admin</div>
-          <div style="font-size:11px;color:var(--text2);" id="topRole">Administrator</div>
-        </div>
-      </div>
-      <div class="topbar-right">
-        <button class="btn btn-ghost btn-icon btn-sm" onclick="showNotifications()" style="position:relative;">
-          <svg width="18" height="18" fill="none" viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          <span id="notifBadge" class="nav-badge" style="display:none;">3</span>
-        </button>
-        <button class="btn btn-ghost btn-icon btn-sm" onclick="doLogout()">
-          <svg width="18" height="18" fill="none" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-      </div>
-    </div>
+<div id="loginCard" class="card">
 
-    <!-- CONTENT AREA -->
-    <div class="content" id="mainContent">
-      <!-- Rendered by JS -->
-    </div>
+<h2>Login</h2>
 
-    <!-- BOTTOM NAV -->
-    <div class="bottomnav" id="bottomNav">
-      <!-- Rendered by JS -->
-    </div>
-  </div>
+<input type="text" id="staffID" placeholder="Staff ID">
+
+<input type="password" id="password" placeholder="Password">
+
+<button onclick="login()">Login</button>
+
 </div>
 
-<!-- MODAL -->
-<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
-  <div class="modal" id="modal">
-    <div class="modal-handle"></div>
-    <div class="modal-title" id="modalTitle"></div>
-    <div class="modal-body" id="modalBody"></div>
-    <div class="modal-actions" id="modalActions"></div>
-  </div>
+<div id="app" class="hidden">
+
+<div class="nav">
+<button onclick="showPage('dashboard')">Dashboard</button>
+<button onclick="showPage('leave')">Leave</button>
+<button onclick="logout()">Logout</button>
 </div>
 
-<!-- TOAST -->
-<div id="toast"></div>
+<div id="dashboard" class="card">
+
+<h2>Attendance</h2>
+
+<p id="welcome"></p>
+
+<button onclick="checkIn()">Check In</button>
+
+<button onclick="checkOut()">Check Out</button>
+
+<button onclick="loadAttendance()">Refresh</button>
+
+<button onclick="clearData()">Clear Screen</button>
+
+<div class="table">
+
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Name</th>
+<th>Branch</th>
+<th>Check In</th>
+<th>Check Out</th>
+</tr>
+</thead>
+
+<tbody id="attendanceBody"></tbody>
+
+</table>
+
+</div>
+
+</div>
+
+<div id="leave" class="card hidden">
+
+<h2>Leave Request</h2>
+
+<input type="date" id="fromDate">
+
+<input type="date" id="toDate">
+
+<input type="number" id="days" placeholder="Days">
+
+<textarea id="reason" placeholder="Reason"></textarea>
+
+<button onclick="submitLeave()">Submit Leave</button>
+
+</div>
+
+</div>
 
 <script>
-// ============================================================
-// DATABASE (In-Memory / LocalStorage)
-// ============================================================
-const DB = {
-  users: [
-    { id:'EMP001', name:'Sokha Chan', nameKh:'សុខា ចាន់', telegramId:'@admin_sokha', telegramUid:111111, role:'admin', branch:'HQ', dept:'IT', position:'System Admin', directManager:null, managerId:null, salary:1200, password:'admin123', active:true },
-    { id:'EMP002', name:'Dara Phan', nameKh:'ដារ៉ា ផាន់', telegramId:'@hr_dara', telegramUid:222222, role:'hr', branch:'HQ', dept:'HR', position:'HR Manager', directManager:'EMP001', managerId:'EMP001', salary:900, password:'hr123', active:true },
-    { id:'EMP003', name:'Borey Lim', nameKh:'បូរី លីម', telegramId:'@bm_borey', telegramUid:333333, role:'branch_manager', branch:'PP-01', dept:'Sales', position:'Branch Manager', directManager:'EMP002', managerId:'EMP002', salary:850, password:'bm123', active:true },
-    { id:'EMP004', name:'Channary Sok', nameKh:'ចន្នារី សុក', telegramId:'@chief_channary', telegramUid:444444, role:'chief', branch:'PP-01', dept:'Sales', position:'Sales Chief', directManager:'EMP003', managerId:'EMP003', salary:700, password:'chief123', active:true },
-    { id:'EMP005', name:'Vichea Kem', nameKh:'វិច្ឆា កែម', telegramId:'@staff_vichea', telegramUid:555555, role:'staff', branch:'PP-01', dept:'Sales', position:'Sales Staff', directManager:'EMP004', managerId:'EMP004', salary:500, password:'staff123', active:true },
-    { id:'EMP006', name:'Pisach Noun', nameKh:'ពិសាច នោន', telegramId:'@staff_pisach', telegramUid:666666, role:'staff', branch:'PP-01', dept:'Sales', position:'Sales Staff', directManager:'EMP004', managerId:'EMP004', salary:480, password:'staff456', active:true },
-    { id:'EMP007', name:'Sreyleak Heng', nameKh:'ស្រីលក់ហេង', telegramId:'@bm_sreyleak', telegramUid:777777, role:'branch_manager', branch:'SR-01', dept:'Sales', position:'Branch Manager', directManager:'EMP002', managerId:'EMP002', salary:850, password:'bm456', active:true },
-    { id:'EMP008', name:'Makara Im', nameKh:'មករា អ៊ឹម', telegramId:'@staff_makara', telegramUid:888888, role:'staff', branch:'SR-01', dept:'Operations', position:'Staff', directManager:'EMP007', managerId:'EMP007', salary:460, password:'staff789', active:true },
-  ],
-  branches: [
-    { id:'HQ', name:'Head Quarter', nameKh:'ទីស្នាក់ការកណ្ដាល', address:'Phnom Penh', lat:11.5564, lng:104.9282, radius:200 },
-    { id:'PP-01', name:'PP Branch 01', nameKh:'សាខា ភ្នំពេញ ០១', address:'Khan Chamkar Mon', lat:11.5469, lng:104.9221, radius:150 },
-    { id:'SR-01', name:'Siem Reap Branch', nameKh:'សាខា សៀមរាប', address:'Siem Reap', lat:13.3671, lng:103.8448, radius:150 },
-  ],
-  attendance: [
-    { id:'ATT001', empId:'EMP005', date:'2025-05-19', checkIn:'08:02', checkOut:'17:05', status:'present', lat:11.5469, lng:104.9221, branch:'PP-01', late:2, note:'' },
-    { id:'ATT002', empId:'EMP005', date:'2025-05-18', checkIn:'09:15', checkOut:'17:00', status:'late', lat:11.5469, lng:104.9221, branch:'PP-01', late:75, note:'' },
-    { id:'ATT003', empId:'EMP005', date:'2025-05-17', checkIn:'', checkOut:'', status:'absent', lat:null, lng:null, branch:'PP-01', late:0, note:'Sick' },
-    { id:'ATT004', empId:'EMP005', date:'2025-05-16', checkIn:'07:58', checkOut:'17:02', status:'present', lat:11.5469, lng:104.9221, branch:'PP-01', late:0, note:'' },
-    { id:'ATT005', empId:'EMP006', date:'2025-05-19', checkIn:'08:05', checkOut:'17:10', status:'present', lat:11.5469, lng:104.9221, branch:'PP-01', late:5, note:'' },
-    { id:'ATT006', empId:'EMP003', date:'2025-05-19', checkIn:'08:00', checkOut:'17:00', status:'present', lat:11.5469, lng:104.9221, branch:'PP-01', late:0, note:'' },
-    { id:'ATT007', empId:'EMP004', date:'2025-05-19', checkIn:'08:10', checkOut:'', status:'present', lat:11.5469, lng:104.9221, branch:'PP-01', late:10, note:'' },
-    { id:'ATT008', empId:'EMP008', date:'2025-05-19', checkIn:'07:55', checkOut:'17:00', status:'present', lat:13.3671, lng:103.8448, branch:'SR-01', late:0, note:'' },
-  ],
-  leaves: [
-    { id:'LV001', empId:'EMP005', type:'annual', startDate:'2025-05-20', endDate:'2025-05-21', days:2, reason:'Family matter', status:'pending', level1:{id:'EMP004',name:'Channary Sok',status:'pending',date:null,note:''}, level2:{id:'EMP003',name:'Borey Lim',status:'pending',date:null,note:''}, level3:null, createdAt:'2025-05-19' },
-    { id:'LV002', empId:'EMP006', type:'sick', startDate:'2025-05-20', endDate:'2025-05-20', days:1, reason:'Fever', status:'pending', level1:{id:'EMP004',name:'Channary Sok',status:'pending',date:null,note:''}, level2:null, level3:null, createdAt:'2025-05-18' },
-    { id:'LV003', empId:'EMP005', type:'annual', startDate:'2025-04-10', endDate:'2025-04-12', days:3, reason:'Vacation', status:'approved', level1:{id:'EMP004',name:'Channary Sok',status:'approved',date:'2025-04-08',note:'OK'}, level2:{id:'EMP003',name:'Borey Lim',status:'approved',date:'2025-04-08',note:'Approved'}, level3:{id:'EMP002',name:'Dara Phan',status:'approved',date:'2025-04-08',note:''}, createdAt:'2025-04-07' },
-  ],
-  notifications: [
-    { id:'N001', userId:'EMP004', type:'leave_request', msg:'EMP005 ស្នើច្បាប់ ២ ថ្ងៃ (20-21 May)', read:false, date:'2025-05-19' },
-    { id:'N002', userId:'EMP004', type:'leave_request', msg:'EMP006 ស្នើច្បាប់ ១ ថ្ងៃ (20 May)', read:false, date:'2025-05-18' },
-    { id:'N003', userId:'EMP005', type:'leave_approved', msg:'ច្បាប់ Apr 10-12 ត្រូវបានអនុម័ត', read:false, date:'2025-04-08' },
-  ],
-};
 
-// ============================================================
-// STATE
-// ============================================================
+const API_URL = "https://script.google.com/macros/s/AKfycbw_zt7GikwLJknPqvkaolvfEx6MyBIJuR-gLKe5tM41a8pD4ystzz6tB90tCTIVXUQ/exec";
+
 let currentUser = null;
-let currentTab = 'home';
-let currentAttendancePage = 'scan';
-let selectedLeaveType = 'annual';
-let filterBranch = 'all';
-let leaveModalData = {};
 
-// ============================================================
-// INIT
-// ============================================================
 window.onload = () => {
-  loadState();
-  initClock();
-  // Try Telegram auto-login
-  if (window.Telegram && Telegram.WebApp && Telegram.WebApp.initDataUnsafe && Telegram.WebApp.initDataUnsafe.user) {
+
+  if(window.Telegram.WebApp.initDataUnsafe.user){
+
     const tgUser = Telegram.WebApp.initDataUnsafe.user;
-    const match = DB.users.find(u => u.telegramUid === tgUser.id);
-    if (match) {
-      currentUser = match;
-      saveState();
-      showMainApp();
-      document.getElementById('telegramLoginInfo').style.display = 'block';
-      return;
-    }
+
+    telegramLogin(tgUser.id);
+
   }
-  if (currentUser) showMainApp();
 };
 
-function loadState() {
-  try {
-    const saved = localStorage.getItem('hrapp_session');
-    if (saved) {
-      const s = JSON.parse(saved);
-      currentUser = DB.users.find(u => u.id === s.userId);
-    }
-    const savedDB = localStorage.getItem('hrapp_db');
-    if (savedDB) {
-      const d = JSON.parse(savedDB);
-      if (d.attendance) DB.attendance = d.attendance;
-      if (d.leaves) DB.leaves = d.leaves;
-      if (d.users) DB.users = d.users;
-    }
-  } catch(e) {}
+async function api(data){
+
+  const res = await fetch(API_URL,{
+    method:"POST",
+    body:JSON.stringify(data)
+  });
+
+  return await res.json();
 }
 
-function saveState() {
-  if (currentUser) localStorage.setItem('hrapp_session', JSON.stringify({ userId: currentUser.id }));
-  localStorage.setItem('hrapp_db', JSON.stringify({ attendance: DB.attendance, leaves: DB.leaves, users: DB.users }));
-}
+async function login(){
 
-function clearAllData() {
-  if (!confirm('តើអ្នកចង់លប់ Data ទាំងអស់មែនទេ?')) return;
-  localStorage.removeItem('hrapp_db');
-  DB.attendance = DB.attendance.slice(0,8);
-  DB.leaves = DB.leaves.slice(0,3);
-  showToast('✓ Data ត្រូវបានលប់', 'green');
-  renderCurrentTab();
-}
+  const staffID = document.getElementById("staffID").value;
+  const password = document.getElementById("password").value;
 
-// ============================================================
-// AUTH
-// ============================================================
-function doLogin() {
-  const user = document.getElementById('loginUser').value.trim();
-  const pass = document.getElementById('loginPass').value.trim();
-  const err = document.getElementById('loginError');
-  const btn = document.getElementById('loginBtn');
+  const res = await api({
+    action:"login",
+    staffID,
+    password
+  });
 
-  const found = DB.users.find(u => (u.id.toLowerCase() === user.toLowerCase() || u.telegramId.toLowerCase() === user.toLowerCase()) && u.password === pass && u.active);
-  if (!found) {
-    err.textContent = 'Staff ID ឬ Password មិនត្រឹមត្រូវ';
-    err.style.display = 'block';
-    return;
+  if(res.status){
+
+    currentUser = res.user;
+
+    startApp();
+
+  }else{
+
+    alert("Login Failed");
   }
-  err.style.display = 'none';
-  btn.innerHTML = '<div class="spinner"></div>';
-  setTimeout(() => {
-    currentUser = found;
-    saveState();
-    showMainApp();
-  }, 600);
 }
 
-function doLogout() {
-  if (!confirm('ចាកចេញពីប្រព័ន្ធ?')) return;
+async function telegramLogin(telegramID){
+
+  const res = await api({
+    action:"telegramLogin",
+    telegramID
+  });
+
+  if(res.status){
+
+    currentUser = res.user;
+
+    startApp();
+  }
+}
+
+function startApp(){
+
+  document.getElementById("loginCard").classList.add("hidden");
+
+  document.getElementById("app").classList.remove("hidden");
+
+  document.getElementById("welcome").innerHTML =
+    "Welcome : " + currentUser.name +
+    " (" + currentUser.role + ")";
+
+  loadAttendance();
+}
+
+function logout(){
+
   currentUser = null;
-  localStorage.removeItem('hrapp_session');
-  document.getElementById('mainPage').classList.remove('active');
-  document.getElementById('loginPage').classList.add('active');
-  document.getElementById('loginBtn').innerHTML = '<svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M21 12H9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> ចូលប្រព័ន្ធ';
-  document.getElementById('loginUser').value = '';
-  document.getElementById('loginPass').value = '';
+
+  location.reload();
 }
 
-function showMainApp() {
-  document.getElementById('loginPage').classList.remove('active');
-  document.getElementById('mainPage').classList.add('active');
-  // Set top bar
-  document.getElementById('topAvatar').textContent = currentUser.name[0];
-  document.getElementById('topName').textContent = currentUser.name;
-  document.getElementById('topRole').textContent = getRoleLabel(currentUser.role);
-  // Build nav
-  buildNav();
-  // Render home
-  currentTab = 'home';
-  renderCurrentTab();
-  // Update notif badge
-  updateNotifBadge();
+function showPage(page){
+
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("leave").classList.add("hidden");
+
+  document.getElementById(page).classList.remove("hidden");
 }
 
-// ============================================================
-// NAVIGATION
-// ============================================================
-function getNavItems() {
-  const base = [{ id:'home', icon:iconHome(), label:'ទំព័រដើម' }];
-  if (currentUser.role === 'staff' || currentUser.role === 'chief') {
-    base.push({ id:'scan', icon:iconScan(), label:'វត្តមាន' });
-    base.push({ id:'leaves', icon:iconLeave(), label:'ច្បាប់' });
-    base.push({ id:'profile', icon:iconProfile(), label:'ប្រវត្តិ' });
-  }
-  if (currentUser.role === 'chief' || currentUser.role === 'branch_manager') {
-    base.push({ id:'scan', icon:iconScan(), label:'វត្តមាន' });
-    base.push({ id:'attendance', icon:iconList(), label:'បញ្ជី' });
-    base.push({ id:'approve', icon:iconApprove(), label:'អនុម័ត', badge: getPendingCount() });
-    base.push({ id:'profile', icon:iconProfile(), label:'ប្រវត្តិ' });
-  }
-  if (currentUser.role === 'hr') {
-    base.push({ id:'attendance', icon:iconList(), label:'វត្តមាន' });
-    base.push({ id:'approve', icon:iconApprove(), label:'អនុម័ត', badge: getPendingCount() });
-    base.push({ id:'salary', icon:iconSalary(), label:'ប្រាក់ខែ' });
-    base.push({ id:'staff', icon:iconStaff(), label:'បុគ្គលិក' });
-    base.push({ id:'profile', icon:iconProfile(), label:'ប្រវត្តិ' });
-  }
-  if (currentUser.role === 'admin') {
-    base.push({ id:'attendance', icon:iconList(), label:'វត្តមាន' });
-    base.push({ id:'approve', icon:iconApprove(), label:'អនុម័ត', badge: getPendingCount() });
-    base.push({ id:'salary', icon:iconSalary(), label:'ប្រាក់ខែ' });
-    base.push({ id:'staff', icon:iconStaff(), label:'បុគ្គលិក' });
-    base.push({ id:'settings', icon:iconSettings(), label:'ការកំណត់' });
-  }
-  // Deduplicate by id
-  const seen = new Set();
-  return base.filter(n => { if(seen.has(n.id)) return false; seen.add(n.id); return true; });
-}
+function getLocation(){
 
-function buildNav() {
-  const nav = document.getElementById('bottomNav');
-  const items = getNavItems();
-  nav.innerHTML = items.map(item => `
-    <div class="nav-item ${item.id === currentTab ? 'active' : ''}" onclick="switchTab('${item.id}')" id="nav_${item.id}">
-      <div class="nav-icon-wrap">
-        ${item.icon}
-        ${item.badge ? `<span class="nav-badge">${item.badge}</span>` : ''}
-      </div>
-      <span>${item.label}</span>
-    </div>
-  `).join('');
-}
+  return new Promise((resolve,reject)=>{
 
-function switchTab(tab) {
-  currentTab = tab;
-  buildNav();
-  renderCurrentTab();
-}
+    navigator.geolocation.getCurrentPosition(pos=>{
 
-function renderCurrentTab() {
-  const c = document.getElementById('mainContent');
-  switch(currentTab) {
-    case 'home': c.innerHTML = renderHome(); break;
-    case 'scan': c.innerHTML = renderScan(); initScanClock(); break;
-    case 'attendance': c.innerHTML = renderAttendance(); break;
-    case 'approve': c.innerHTML = renderApprove(); break;
-    case 'leaves': c.innerHTML = renderLeaves(); break;
-    case 'salary': c.innerHTML = renderSalary(); break;
-    case 'staff': c.innerHTML = renderStaff(); break;
-    case 'settings': c.innerHTML = renderSettings(); break;
-    case 'profile': c.innerHTML = renderProfile(); break;
-  }
-}
+      resolve({
+        lat:pos.coords.latitude,
+        lng:pos.coords.longitude
+      });
 
-function getPendingCount() {
-  if (currentUser.role === 'admin' || currentUser.role === 'hr') {
-    return DB.leaves.filter(l => {
-      if (l.status !== 'pending') return false;
-      // Find current pending level
-      if (l.level3 && l.level2 && l.level2.status === 'approved' && l.level3.status === 'pending' && l.level3.id === currentUser.id) return true;
-      if (l.level2 && l.level1.status === 'approved' && l.level2.status === 'pending' && l.level2.id === currentUser.id) return true;
-      if (l.level1.status === 'pending' && l.level1.id === currentUser.id) return true;
-      return false;
-    }).length;
-  }
-  return DB.leaves.filter(l => {
-    if (l.status !== 'pending') return false;
-    if (l.level1.status === 'pending' && l.level1.id === currentUser.id) return true;
-    if (l.level2 && l.level1.status === 'approved' && l.level2.status === 'pending' && l.level2.id === currentUser.id) return true;
-    if (l.level3 && l.level2 && l.level2.status === 'approved' && l.level3.status === 'pending' && l.level3.id === currentUser.id) return true;
-    return false;
-  }).length;
-}
-
-// ============================================================
-// HOME PAGE
-// ============================================================
-function renderHome() {
-  const today = getTodayStr();
-  let html = '';
-
-  if (currentUser.role === 'admin' || currentUser.role === 'hr') {
-    // Admin Dashboard
-    const totalEmp = DB.users.filter(u => u.active).length;
-    const todayAtt = DB.attendance.filter(a => a.date === today);
-    const present = todayAtt.filter(a => a.status === 'present' || a.status === 'late').length;
-    const late = todayAtt.filter(a => a.status === 'late').length;
-    const absent = totalEmp - present;
-    const pendingLeave = DB.leaves.filter(l => l.status === 'pending').length;
-
-    html += `
-      <div style="margin-bottom:16px;">
-        <div style="font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:1px;">ថ្ងៃនេះ ${formatDate(today)}</div>
-        <div style="font-size:20px;font-weight:700;margin-top:2px;">ទិដ្ឋភាពរួម</div>
-      </div>
-      <div class="stats-grid">
-        <div class="stat-card blue"><div class="stat-num blue">${present}</div><div class="stat-label">មានវត្តមាន</div></div>
-        <div class="stat-card red"><div class="stat-num red">${absent}</div><div class="stat-label">អវត្តមាន</div></div>
-        <div class="stat-card orange"><div class="stat-num orange">${late}</div><div class="stat-label">មកយឺត</div></div>
-        <div class="stat-card green"><div class="stat-num green">${pendingLeave}</div><div class="stat-label">សំណើច្បាប់</div></div>
-      </div>
-      <div style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-        <div class="section-title">វត្តមានថ្ងៃនេះ</div>
-        <div class="branch-chips" style="margin:0;">
-    `;
-    DB.branches.forEach(b => {
-      html += `<div class="branch-chip ${filterBranch===b.id?'active':''}" onclick="setBranchFilter('${b.id}')">${b.name}</div>`;
     });
-    html += `<div class="branch-chip ${filterBranch==='all'?'active':''}" onclick="setBranchFilter('all')">ទាំងអស់</div>`;
-    html += `</div></div>`;
 
-    // Today's attendance list
-    const empList = DB.users.filter(u => u.active && (filterBranch === 'all' || u.branch === filterBranch));
-    html += `<div class="card">`;
-    empList.forEach(emp => {
-      const att = DB.attendance.find(a => a.empId === emp.id && a.date === today);
-      const status = att ? att.status : 'absent';
-      const chipClass = status === 'present' ? 'chip-green' : status === 'late' ? 'chip-orange' : 'chip-red';
-      const statusLabel = status === 'present' ? 'វត្តមាន' : status === 'late' ? 'មកយឺត' : 'អវត្តមាន';
-      html += `
-        <div class="list-item">
-          <div class="avatar" style="width:36px;height:36px;font-size:13px;">${emp.name[0]}</div>
-          <div class="list-item-info">
-            <div class="list-item-name">${emp.name}</div>
-            <div class="list-item-sub">${emp.id} · ${getBranchName(emp.branch)}</div>
-          </div>
-          <div class="list-item-right">
-            <div class="chip ${chipClass}">${statusLabel}</div>
-            <div style="font-size:11px;color:var(--text3);margin-top:4px;">${att ? att.checkIn : '--:--'}</div>
-          </div>
-        </div>
-      `;
-    });
-    html += `</div>`;
-
-    // Quick actions
-    html += `
-      <div class="section-title" style="margin-top:16px;">សកម្មភាពរហ័ស</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;">
-        <button class="btn btn-primary" onclick="switchTab('attendance')">
-          <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" stroke-width="2"/><path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          មើលវត្តមាន
-        </button>
-        <button class="btn btn-orange" onclick="switchTab('approve')">
-          <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          អនុម័ត (${getPendingCount()})
-        </button>
-        <button class="btn btn-green" onclick="switchTab('staff')">
-          <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="2"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          គ្រប់គ្រងបុគ្គលិក
-        </button>
-        <button class="btn btn-ghost" onclick="clearAllData()">
-          <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M10 11v6M14 11v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          Clear Data
-        </button>
-      </div>
-    `;
-
-  } else if (currentUser.role === 'branch_manager') {
-    // BM Dashboard - only own branch
-    const branchEmp = DB.users.filter(u => u.active && u.branch === currentUser.branch);
-    const todayAtt = DB.attendance.filter(a => a.date === today && a.branch === currentUser.branch);
-    const present = todayAtt.filter(a => a.status === 'present' || a.status === 'late').length;
-    const late = todayAtt.filter(a => a.status === 'late').length;
-    const absent = branchEmp.length - present;
-
-    html += `
-      <div style="margin-bottom:16px;">
-        <div style="font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:1px;">សាខា ${getBranchName(currentUser.branch)}</div>
-        <div style="font-size:20px;font-weight:700;margin-top:2px;">${formatDate(today)}</div>
-      </div>
-      <div class="stats-grid">
-        <div class="stat-card blue"><div class="stat-num blue">${present}</div><div class="stat-label">វត្តមាន</div></div>
-        <div class="stat-card red"><div class="stat-num red">${absent}</div><div class="stat-label">អវត្តមាន</div></div>
-        <div class="stat-card orange"><div class="stat-num orange">${late}</div><div class="stat-label">យឺត</div></div>
-        <div class="stat-card green"><div class="stat-num green">${getPendingCount()}</div><div class="stat-label">សំណើ</div></div>
-      </div>
-    `;
-    html += renderTodayList(branchEmp, today);
-
-  } else if (currentUser.role === 'chief') {
-    // Chief - only subordinates
-    const subEmp = DB.users.filter(u => u.active && u.managerId === currentUser.id);
-    const todayAtt = DB.attendance.filter(a => a.date === today);
-    const present = subEmp.filter(emp => todayAtt.find(a => a.empId === emp.id && (a.status === 'present' || a.status === 'late'))).length;
-
-    html += `
-      <div style="margin-bottom:16px;">
-        <div style="font-size:11px;color:var(--text2);">ក្រុមរបស់ខ្ញុំ · ${formatDate(today)}</div>
-        <div style="font-size:20px;font-weight:700;margin-top:2px;">ទិដ្ឋភាពក្រុម</div>
-      </div>
-      <div class="stats-grid">
-        <div class="stat-card blue"><div class="stat-num blue">${subEmp.length}</div><div class="stat-label">សមាជិក</div></div>
-        <div class="stat-card green"><div class="stat-num green">${present}</div><div class="stat-label">វត្តមាន</div></div>
-        <div class="stat-card red"><div class="stat-num red">${subEmp.length - present}</div><div class="stat-label">អវត្តមាន</div></div>
-        <div class="stat-card orange"><div class="stat-num orange">${getPendingCount()}</div><div class="stat-label">សំណើ</div></div>
-      </div>
-    `;
-    html += renderTodayList(subEmp, today);
-
-  } else {
-    // Staff Home
-    const myAtt = DB.attendance.filter(a => a.empId === currentUser.id).sort((a,b) => b.date.localeCompare(a.date));
-    const thisMonth = myAtt.filter(a => a.date.startsWith(today.substring(0,7)));
-    const present = thisMonth.filter(a => a.status === 'present').length;
-    const late = thisMonth.filter(a => a.status === 'late').length;
-    const absent = thisMonth.filter(a => a.status === 'absent').length;
-    const todayAtt = myAtt.find(a => a.date === today);
-
-    html += `
-      <div class="profile-header">
-        <div class="profile-avatar">${currentUser.name[0]}</div>
-        <div>
-          <div class="profile-name">${currentUser.name}</div>
-          <div class="profile-id">${currentUser.id}</div>
-          <div class="profile-role-wrap">
-            <span class="role-badge role-staff">${currentUser.position}</span>
-            <span style="font-size:11px;color:var(--text2);">${getBranchName(currentUser.branch)}</span>
-          </div>
-        </div>
-      </div>
-      <div style="font-size:13px;color:var(--text2);margin-bottom:8px;">ខែ ${today.substring(0,7)}</div>
-      <div class="stats-grid">
-        <div class="stat-card green"><div class="stat-num green">${present}</div><div class="stat-label">វត្តមាន</div></div>
-        <div class="stat-card orange"><div class="stat-num orange">${late}</div><div class="stat-label">មកយឺត</div></div>
-        <div class="stat-card red"><div class="stat-num red">${absent}</div><div class="stat-label">អវត្តមាន</div></div>
-        <div class="stat-card blue"><div class="stat-num blue">${present + late}</div><div class="stat-label">ថ្ងៃធ្វើការ</div></div>
-      </div>
-    `;
-
-    if (todayAtt) {
-      html += `
-        <div class="card">
-          <div class="card-header"><div class="card-title">វត្តមានថ្ងៃនេះ</div><div class="chip chip-${todayAtt.status==='present'?'green':todayAtt.status==='late'?'orange':'red'}">${todayAtt.status==='present'?'វត្តមាន':todayAtt.status==='late'?'មកយឺត':'អវត្តមាន'}</div></div>
-          <div style="display:flex;gap:20px;">
-            <div><div style="font-size:11px;color:var(--text2);">ចូល</div><div style="font-size:20px;font-weight:700;font-family:var(--mono);color:var(--green);">${todayAtt.checkIn||'--:--'}</div></div>
-            <div><div style="font-size:11px;color:var(--text2);">ចេញ</div><div style="font-size:20px;font-weight:700;font-family:var(--mono);color:var(--red);">${todayAtt.checkOut||'--:--'}</div></div>
-          </div>
-        </div>
-      `;
-    } else {
-      html += `<button class="btn btn-primary" onclick="switchTab('scan')" style="margin-bottom:12px;">
-        <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke="currentColor" stroke-width="2"/></svg>
-        ស្កេនវត្តមានថ្ងៃនេះ
-      </button>`;
-    }
-
-    // Recent history
-    html += `<div class="section-title" style="margin-top:4px;">ប្រវត្តិថ្មីៗ</div><div class="card">`;
-    myAtt.slice(0,5).forEach(a => {
-      const cls = a.status==='present'?'chip-green':a.status==='late'?'chip-orange':'chip-red';
-      const lbl = a.status==='present'?'វត្តមាន':a.status==='late'?'មកយឺត':'អវត្តមាន';
-      html += `
-        <div class="list-item">
-          <div style="width:36px;text-align:center;font-size:20px;">${a.status==='present'?'✅':a.status==='late'?'⏰':'❌'}</div>
-          <div class="list-item-info"><div class="list-item-name">${formatDate(a.date)}</div><div class="list-item-sub">${a.checkIn||'--:--'} → ${a.checkOut||'--:--'}</div></div>
-          <div class="chip ${cls}">${lbl}</div>
-        </div>
-      `;
-    });
-    html += `</div>`;
-
-    // Quick leave request button
-    html += `<button class="btn btn-ghost" onclick="switchTab('leaves')" style="margin-top:4px;margin-bottom:16px;">
-      <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" stroke-width="2"/><path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      ស្នើសុំច្បាប់
-    </button>`;
-  }
-
-  return html;
-}
-
-function renderTodayList(empList, today) {
-  let html = `<div class="section-title">វត្តមានថ្ងៃនេះ</div><div class="card">`;
-  empList.forEach(emp => {
-    const att = DB.attendance.find(a => a.empId === emp.id && a.date === today);
-    const status = att ? att.status : 'absent';
-    const cls = status === 'present' ? 'chip-green' : status === 'late' ? 'chip-orange' : 'chip-red';
-    const lbl = status === 'present' ? 'វត្តមាន' : status === 'late' ? 'មកយឺត' : 'អវត្តមាន';
-    html += `
-      <div class="list-item">
-        <div class="avatar" style="width:34px;height:34px;font-size:12px;">${emp.name[0]}</div>
-        <div class="list-item-info"><div class="list-item-name">${emp.name}</div><div class="list-item-sub">${emp.id} · ${emp.position}</div></div>
-        <div><div class="chip ${cls}">${lbl}</div><div style="font-size:11px;color:var(--text3);margin-top:4px;text-align:right;">${att?att.checkIn:'--:--'}</div></div>
-      </div>
-    `;
   });
-  html += `</div>`;
-  return html;
 }
 
-function setBranchFilter(b) {
-  filterBranch = b;
-  renderCurrentTab();
-}
+async function checkIn(){
 
-// ============================================================
-// SCAN PAGE
-// ============================================================
-function renderScan() {
-  const today = getTodayStr();
-  const existing = DB.attendance.find(a => a.empId === currentUser.id && a.date === today);
+  const loc = await getLocation();
 
-  let html = `
-    <div class="scan-wrap">
-      <div style="font-size:28px;font-weight:700;font-family:var(--mono);" id="scanClock">--:--:--</div>
-      <div style="font-size:13px;color:var(--text2);margin-bottom:20px;">${formatDate(today)}</div>
-  `;
-
-  if (!existing) {
-    html += `
-      <div id="scanCircle" class="scan-circle" onclick="doCheckIn()">
-        <div class="scan-ring"></div><div class="scan-ring2"></div>
-        <div style="text-align:center;">
-          <svg width="48" height="48" fill="none" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke="var(--accent)" stroke-width="1.5"/></svg>
-          <div style="font-size:12px;color:var(--accent);margin-top:4px;font-weight:600;">ចុចស្កេនចូល</div>
-        </div>
-      </div>
-      <div class="location-info" id="locationInfo">
-        <div class="location-dot"></div>
-        <span id="locationText">កំពុងស្វែងរកទីតាំង...</span>
-      </div>
-      <div style="font-size:12px;color:var(--text2);margin-bottom:20px;">ប្រើ GPS ដើម្បីបញ្ជាក់ទីតាំង</div>
-    `;
-  } else if (existing.checkIn && !existing.checkOut) {
-    html += `
-      <div id="scanCircle" class="scan-circle" onclick="doCheckOut()" style="border-color:var(--orange);">
-        <div class="scan-ring"></div><div class="scan-ring2"></div>
-        <div style="text-align:center;">
-          <svg width="48" height="48" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="var(--orange)" stroke-width="1.5"/><polyline points="12 6 12 12 16 14" stroke="var(--orange)" stroke-width="1.5" stroke-linecap="round"/></svg>
-          <div style="font-size:12px;color:var(--orange);margin-top:4px;font-weight:600;">ចុចស្កេនចេញ</div>
-        </div>
-      </div>
-      <div style="background:rgba(34,201,122,.1);border:1px solid rgba(34,201,122,.3);border-radius:12px;padding:12px 16px;margin-bottom:12px;">
-        <div style="font-size:12px;color:var(--text2);">ចូលធ្វើការ</div>
-        <div style="font-size:24px;font-weight:700;font-family:var(--mono);color:var(--green);">${existing.checkIn}</div>
-      </div>
-    `;
-  } else {
-    html += `
-      <div class="scan-circle success" style="cursor:default;">
-        <svg width="60" height="60" fill="none" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 11-5.93-9.14" stroke="var(--green)" stroke-width="1.5" stroke-linecap="round"/><polyline points="22 4 12 14.01 9 11.01" stroke="var(--green)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </div>
-      <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px;">
-        <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
-          <div><div style="font-size:11px;color:var(--text2);">ចូល</div><div style="font-size:20px;font-weight:700;font-family:var(--mono);color:var(--green);">${existing.checkIn}</div></div>
-          <div style="text-align:right;"><div style="font-size:11px;color:var(--text2);">ចេញ</div><div style="font-size:20px;font-weight:700;font-family:var(--mono);color:var(--red);">${existing.checkOut}</div></div>
-        </div>
-        <div class="chip chip-green" style="display:inline-flex;">ស្កេនរួចរាល់</div>
-      </div>
-    `;
-  }
-
-  html += `</div>`;
-
-  // History calendar
-  html += `<div class="section-title">ប្រតិទិនវត្តមាន</div>`;
-  html += renderMiniCalendar(currentUser.id);
-
-  return html;
-}
-
-function initScanClock() {
-  updateScanClock();
-  setInterval(updateScanClock, 1000);
-}
-let scanClockInterval;
-function updateScanClock() {
-  const el = document.getElementById('scanClock');
-  if (!el) return clearInterval(scanClockInterval);
-  const now = new Date();
-  el.textContent = now.toLocaleTimeString('km-KH', {hour12:false});
-}
-
-function doCheckIn() {
-  const circle = document.getElementById('scanCircle');
-  if (!circle) return;
-  circle.classList.add('scanning');
-  document.getElementById('locationText').textContent = 'កំពុងដំណើរការ...';
-
-  navigator.geolocation.getCurrentPosition(pos => {
-    processCheckIn(pos.coords.latitude, pos.coords.longitude);
-  }, err => {
-    // Use demo coords if denied
-    processCheckIn(11.5469, 104.9221);
-  }, {timeout:5000});
-}
-
-function processCheckIn(lat, lng) {
-  const branch = DB.branches.find(b => b.id === currentUser.branch);
-  const dist = branch ? getDistance(lat, lng, branch.lat, branch.lng) : 0;
-  const inRange = !branch || dist <= branch.radius + 500; // 500m tolerance for demo
-
-  const circle = document.getElementById('scanCircle');
-  if (!inRange) {
-    circle.classList.remove('scanning');
-    circle.classList.add('error');
-    showToast('❌ ក្រៅទីតាំង! (' + Math.round(dist) + 'm)', 'red');
-    setTimeout(() => { circle.classList.remove('error'); }, 2000);
-    return;
-  }
-
-  const now = new Date();
-  const timeStr = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
-  const today = getTodayStr();
-  const lateMinutes = calcLateMinutes(timeStr);
-  const status = lateMinutes > 0 ? 'late' : 'present';
-
-  const att = {
-    id: 'ATT' + Date.now(),
-    empId: currentUser.id,
-    date: today,
-    checkIn: timeStr,
-    checkOut: '',
-    status: status,
-    lat: lat, lng: lng,
-    branch: currentUser.branch,
-    late: lateMinutes, note: ''
-  };
-  DB.attendance.push(att);
-  saveState();
-
-  circle.classList.remove('scanning');
-  circle.classList.add('success');
-  showToast('✅ ចូលធ្វើការ ' + timeStr, 'green');
-  setTimeout(() => renderCurrentTab(), 800);
-}
-
-function doCheckOut() {
-  const today = getTodayStr();
-  const att = DB.attendance.find(a => a.empId === currentUser.id && a.date === today);
-  if (!att) return;
-  const now = new Date();
-  att.checkOut = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
-  saveState();
-  showToast('👋 ចេញធ្វើការ ' + att.checkOut, 'green');
-  setTimeout(() => renderCurrentTab(), 500);
-}
-
-function calcLateMinutes(timeStr) {
-  const [h, m] = timeStr.split(':').map(Number);
-  const total = h * 60 + m;
-  const threshold = 8 * 60 + 15; // 8:15 AM
-  return Math.max(0, total - threshold);
-}
-
-function renderMiniCalendar(empId) {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const firstDay = new Date(year, month, 1).getDay();
-  const daysInMonth = new Date(year, month+1, 0).getDate();
-  const today = getTodayStr();
-
-  let html = `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-    <div style="font-size:13px;font-weight:600;">${now.toLocaleString('km-KH',{month:'long',year:'numeric'})}</div>
-    <div style="display:flex;gap:8px;font-size:11px;">
-      <span style="color:var(--green)">● វត្តមាន</span>
-      <span style="color:var(--orange)">● យឺត</span>
-      <span style="color:var(--red)">● អវត្តមាន</span>
-      <span style="color:var(--accent)">● ច្បាប់</span>
-    </div>
-  </div>
-  <div class="cal-grid">`;
-
-  ['ព','ច','អ','ព','ព','ស','ច'].forEach(d => { html += `<div class="cal-day-head">${d}</div>`; });
-
-  for (let i=0; i<firstDay; i++) html += `<div></div>`;
-  for (let d=1; d<=daysInMonth; d++) {
-    const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-    const att = DB.attendance.find(a => a.empId === empId && a.date === dateStr);
-    const leave = DB.leaves.find(l => l.empId === empId && l.status === 'approved' && dateStr >= l.startDate && dateStr <= l.endDate);
-    let cls = '';
-    if (att) cls = att.status === 'present' ? 'present' : att.status === 'late' ? 'late' : 'absent';
-    if (leave) cls = 'leave';
-    if (dateStr === today) cls += ' today';
-    html += `<div class="cal-day ${cls}">${d}</div>`;
-  }
-  html += `</div></div>`;
-  return html;
-}
-
-// ============================================================
-// ATTENDANCE LIST (Admin/HR/BM/Chief)
-// ============================================================
-function renderAttendance() {
-  const today = getTodayStr();
-  let empList = [];
-  if (currentUser.role === 'admin' || currentUser.role === 'hr') {
-    empList = DB.users.filter(u => u.active);
-  } else if (currentUser.role === 'branch_manager') {
-    empList = DB.users.filter(u => u.active && u.branch === currentUser.branch);
-  } else if (currentUser.role === 'chief') {
-    empList = DB.users.filter(u => u.active && u.managerId === currentUser.id);
-  }
-
-  let html = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-      <div style="font-size:18px;font-weight:700;">បញ្ជីវត្តមាន</div>
-      <button class="btn btn-ghost btn-sm" onclick="exportCSV()">
-        <svg width="14" height="14" fill="none" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        Export
-      </button>
-    </div>
-    <div class="tabs">
-      <div class="tab active" id="tab_today" onclick="switchAttTab('today','tab_today')">ថ្ងៃនេះ</div>
-      <div class="tab" id="tab_week" onclick="switchAttTab('week','tab_week')">សប្ដាហ៍</div>
-      <div class="tab" id="tab_month" onclick="switchAttTab('month','tab_month')">ខែ</div>
-    </div>
-  `;
-
-  if (currentUser.role === 'admin' || currentUser.role === 'hr') {
-    html += `<div class="branch-chips">`;
-    html += `<div class="branch-chip ${filterBranch==='all'?'active':''}" onclick="setBranchFilter('all')">ទាំងអស់</div>`;
-    DB.branches.forEach(b => {
-      html += `<div class="branch-chip ${filterBranch===b.id?'active':''}" onclick="setBranchFilter('${b.id}')">${b.name}</div>`;
-    });
-    html += `</div>`;
-    if (filterBranch !== 'all') empList = empList.filter(u => u.branch === filterBranch);
-  }
-
-  html += `<div class="card"><div class="table-wrap"><table>
-    <thead><tr><th>បុគ្គលិក</th><th>ចូល</th><th>ចេញ</th><th>ស្ថានភាព</th></tr></thead>
-    <tbody>`;
-
-  empList.forEach(emp => {
-    const att = DB.attendance.find(a => a.empId === emp.id && a.date === today);
-    const status = att ? att.status : 'absent';
-    const cls = status==='present'?'chip-green':status==='late'?'chip-orange':'chip-red';
-    const lbl = status==='present'?'វត្តមាន':status==='late'?'មកយឺត':'អវត្តមាន';
-    html += `<tr onclick="showEmpDetails('${emp.id}')" style="cursor:pointer;">
-      <td><div style="font-weight:600;">${emp.name}</div><div style="font-size:11px;color:var(--text2);">${emp.id}</div></td>
-      <td style="font-family:var(--mono);color:var(--green);">${att?att.checkIn:'–'}</td>
-      <td style="font-family:var(--mono);color:var(--red);">${att&&att.checkOut?att.checkOut:'–'}</td>
-      <td><div class="chip ${cls}">${lbl}</div></td>
-    </tr>`;
+  const res = await api({
+    action:"checkin",
+    staffID:currentUser.staffID,
+    name:currentUser.name,
+    branch:currentUser.branch,
+    lat:loc.lat,
+    lng:loc.lng
   });
 
-  html += `</tbody></table></div></div>`;
-  return html;
+  alert(res.message);
+
+  loadAttendance();
 }
 
-function switchAttTab(tab, btnId) {
-  document.querySelectorAll('.tabs .tab').forEach(t => t.classList.remove('active'));
-  document.getElementById(btnId).classList.add('active');
-}
+async function checkOut(){
 
-function exportCSV() {
-  const today = getTodayStr();
-  let csv = 'ID,Name,Date,Check In,Check Out,Status\n';
-  DB.attendance.filter(a => a.date === today).forEach(a => {
-    const emp = DB.users.find(u => u.id === a.empId);
-    if (emp) csv += `${emp.id},${emp.name},${a.date},${a.checkIn||''},${a.checkOut||''},${a.status}\n`;
-  });
-  showToast('📊 Export (demo)', 'blue');
-}
-
-// ============================================================
-// APPROVAL PAGE
-// ============================================================
-function renderApprove() {
-  const myPending = DB.leaves.filter(l => {
-    if (l.status !== 'pending') return false;
-    if (l.level1.status === 'pending' && l.level1.id === currentUser.id) return true;
-    if (l.level2 && l.level1.status === 'approved' && l.level2.status === 'pending' && l.level2.id === currentUser.id) return true;
-    if (l.level3 && l.level2 && l.level2.status === 'approved' && l.level3.status === 'pending' && l.level3.id === currentUser.id) return true;
-    return false;
+  const res = await api({
+    action:"checkout",
+    staffID:currentUser.staffID
   });
 
-  const history = DB.leaves.filter(l => l.status !== 'pending' || (l.level1.status !== 'pending' && l.level1.id === currentUser.id));
+  alert("Checked Out");
 
-  let html = `<div style="font-size:18px;font-weight:700;margin-bottom:14px;">
-    អនុម័តច្បាប់ <span class="badge">${myPending.length}</span>
-  </div>`;
-
-  if (myPending.length === 0) {
-    html += `<div class="empty-state">
-      <svg width="48" height="48" fill="none" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" stroke="currentColor" stroke-width="2"/></svg>
-      <p>គ្មានសំណើដែលត្រូវអនុម័ត</p>
-    </div>`;
-  } else {
-    html += `<div class="section-title">សំណើដែលរង់ចាំ</div>`;
-    myPending.forEach(lv => {
-      const emp = DB.users.find(u => u.id === lv.empId);
-      const typeLabel = getLeaveTypeLabel(lv.type);
-      html += `
-        <div class="card" style="cursor:pointer;" onclick="showLeaveDetail('${lv.id}')">
-          <div class="card-header">
-            <div>
-              <div class="card-title">${emp ? emp.name : lv.empId}</div>
-              <div class="card-sub">${emp ? emp.id + ' · ' + getBranchName(emp.branch) : ''}</div>
-            </div>
-            <div class="chip chip-orange">រង់ចាំ</div>
-          </div>
-          <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
-            <div><div style="font-size:11px;color:var(--text2);">ប្រភេទ</div><div style="font-size:13px;font-weight:600;">${typeLabel}</div></div>
-            <div><div style="font-size:11px;color:var(--text2);">ចំនួន</div><div style="font-size:13px;font-weight:600;">${lv.days} ថ្ងៃ</div></div>
-            <div><div style="font-size:11px;color:var(--text2);">ថ្ងៃ</div><div style="font-size:13px;font-weight:600;">${lv.startDate} → ${lv.endDate}</div></div>
-          </div>
-          <div style="font-size:12px;color:var(--text2);font-style:italic;">"${lv.reason}"</div>
-          <div style="display:flex;gap:8px;margin-top:12px;">
-            <button class="btn btn-green" style="flex:1;" onclick="event.stopPropagation();approveLeave('${lv.id}','approved')">✓ អនុម័ត</button>
-            <button class="btn btn-red" style="flex:1;" onclick="event.stopPropagation();approveLeave('${lv.id}','rejected')">✗ បដិសេធ</button>
-          </div>
-        </div>
-      `;
-    });
-  }
-
-  // History
-  const histAll = DB.leaves.filter(l => {
-    if (l.status === 'approved' || l.status === 'rejected') return true;
-    if (l.level1.id === currentUser.id && l.level1.status !== 'pending') return true;
-    return false;
-  }).slice(0,5);
-
-  if (histAll.length > 0) {
-    html += `<div class="section-title" style="margin-top:16px;">ប្រវត្តិ</div>`;
-    histAll.forEach(lv => {
-      const emp = DB.users.find(u => u.id === lv.empId);
-      const cls = lv.status==='approved'?'chip-green':lv.status==='rejected'?'chip-red':'chip-orange';
-      const lbl = lv.status==='approved'?'បានអនុម័ត':lv.status==='rejected'?'បដិសេធ':'រង់ចាំ';
-      html += `
-        <div class="list-item" onclick="showLeaveDetail('${lv.id}')" style="cursor:pointer;">
-          <div class="avatar" style="width:36px;height:36px;font-size:12px;">${emp?emp.name[0]:'?'}</div>
-          <div class="list-item-info">
-            <div class="list-item-name">${emp?emp.name:lv.empId}</div>
-            <div class="list-item-sub">${getLeaveTypeLabel(lv.type)} · ${lv.days} ថ្ងៃ · ${lv.startDate}</div>
-          </div>
-          <div class="chip ${cls}">${lbl}</div>
-        </div>
-      `;
-    });
-  }
-
-  return html;
+  loadAttendance();
 }
 
-function approveLeave(lvId, action) {
-  const lv = DB.leaves.find(l => l.id === lvId);
-  if (!lv) return;
+async function loadAttendance(){
 
-  const now = new Date().toISOString().split('T')[0];
-  let levelKey = null;
-  if (lv.level1.status === 'pending' && lv.level1.id === currentUser.id) levelKey = 'level1';
-  else if (lv.level2 && lv.level1.status === 'approved' && lv.level2.status === 'pending' && lv.level2.id === currentUser.id) levelKey = 'level2';
-  else if (lv.level3 && lv.level2 && lv.level2.status === 'approved' && lv.level3.status === 'pending' && lv.level3.id === currentUser.id) levelKey = 'level3';
+  const res = await api({
+    action:"getAttendance",
+    role:currentUser.role,
+    branch:currentUser.branch,
+    staffID:currentUser.staffID
+  });
 
-  if (!levelKey) { showToast('❌ មិនអាចអនុម័ត', 'red'); return; }
+  let html = "";
 
-  lv[levelKey].status = action;
-  lv[levelKey].date = now;
+  res.data.forEach(r=>{
 
-  if (action === 'rejected') {
-    lv.status = 'rejected';
-    // Notify employee
-    DB.notifications.push({ id:'N'+Date.now(), userId: lv.empId, type:'leave_rejected', msg:`ច្បាប់ ${lv.startDate} ត្រូវបានបដិសេធ`, read:false, date:now });
-  } else {
-    // Check if all required levels approved
-    const needsMore = (lv.level2 && lv.level2.status === 'pending') || (lv.level3 && lv.level3.status === 'pending');
-    if (!needsMore) {
-      lv.status = 'approved';
-      DB.notifications.push({ id:'N'+Date.now(), userId: lv.empId, type:'leave_approved', msg:`ច្បាប់ ${lv.startDate}–${lv.endDate} ត្រូវបានអនុម័ត`, read:false, date:now });
-    }
-  }
-
-  saveState();
-  showToast(action === 'approved' ? '✅ បានអនុម័ត' : '❌ បានបដិសេធ', action === 'approved' ? 'green' : 'red');
-  renderCurrentTab();
-  updateNotifBadge();
-}
-
-function showLeaveDetail(lvId) {
-  const lv = DB.leaves.find(l => l.id === lvId);
-  if (!lv) return;
-  const emp = DB.users.find(u => u.id === lv.empId);
-
-  const steps = [lv.level1, lv.level2, lv.level3].filter(Boolean);
-  let chainHtml = `<div class="approval-chain">`;
-  steps.forEach(step => {
-    const dot = step.status === 'approved' ? 'done' : step.status === 'rejected' ? 'rejected' : 'pending';
-    const col = step.status === 'approved' ? 'var(--green)' : step.status === 'rejected' ? 'var(--red)' : 'var(--orange)';
-    chainHtml += `
-      <div class="approval-step">
-        <div class="approval-step-line"><div class="approval-dot ${dot}"></div><div class="approval-line"></div></div>
-        <div class="approval-content">
-          <div class="approval-name">${step.name}</div>
-          <div class="approval-date" style="color:${col};">${step.status === 'approved' ? '✓ បានអនុម័ត' : step.status === 'rejected' ? '✗ បានបដិសេធ' : '⏳ រង់ចាំ'} ${step.date ? '· '+step.date : ''}</div>
-          ${step.note ? `<div class="approval-note">"${step.note}"</div>` : ''}
-        </div>
-      </div>
+    html += `
+      <tr>
+        <td>${r[0]}</td>
+        <td>${r[2]}</td>
+        <td>${r[3]}</td>
+        <td>${r[4]}</td>
+        <td>${r[5]}</td>
+      </tr>
     `;
   });
-  chainHtml += `</div>`;
 
-  document.getElementById('modalTitle').textContent = 'ព័ត៌មានលម្អិតច្បាប់';
-  document.getElementById('modalBody').innerHTML = `
-    <div class="info-row"><div class="info-label">បុគ្គលិក</div><div class="info-value">${emp ? emp.name : lv.empId}</div></div>
-    <div class="info-row"><div class="info-label">ប្រភេទ</div><div class="info-value">${getLeaveTypeLabel(lv.type)}</div></div>
-    <div class="info-row"><div class="info-label">ថ្ងៃចាប់ផ្ដើម</div><div class="info-value">${lv.startDate}</div></div>
-    <div class="info-row"><div class="info-label">ថ្ងៃបញ្ចប់</div><div class="info-value">${lv.endDate}</div></div>
-    <div class="info-row"><div class="info-label">ចំនួន</div><div class="info-value">${lv.days} ថ្ងៃ</div></div>
-    <div class="info-row"><div class="info-label">មូលហេតុ</div><div class="info-value">${lv.reason}</div></div>
-    <div class="divider"></div>
-    <div class="section-title">ខ្សែការអនុម័ត</div>
-    ${chainHtml}
-  `;
-  document.getElementById('modalActions').innerHTML = `<button class="btn btn-ghost" style="flex:1;" onclick="closeModal()">បិទ</button>`;
-  document.getElementById('modalOverlay').classList.add('active');
+  document.getElementById("attendanceBody").innerHTML = html;
 }
 
-// ============================================================
-// LEAVE REQUEST PAGE
-// ============================================================
-function renderLeaves() {
-  const myLeaves = DB.leaves.filter(l => l.empId === currentUser.id).sort((a,b) => b.createdAt.localeCompare(a.createdAt));
+async function submitLeave(){
 
-  let html = `
-    <div style="font-size:18px;font-weight:700;margin-bottom:14px;">ច្បាប់របស់ខ្ញុំ</div>
-    <button class="btn btn-primary" onclick="showLeaveRequestForm()" style="margin-bottom:16px;">
-      <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/><line x1="12" y1="8" x2="12" y2="16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="12" x2="16" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      ស្នើសុំច្បាប់ថ្មី
-    </button>
-  `;
-
-  if (myLeaves.length === 0) {
-    html += `<div class="empty-state"><svg width="48" height="48" fill="none" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" stroke-width="2"/><path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><p>មិនមានទិន្នន័យច្បាប់</p></div>`;
-  } else {
-    myLeaves.forEach(lv => {
-      const cls = lv.status==='approved'?'chip-green':lv.status==='rejected'?'chip-red':'chip-orange';
-      const lbl = lv.status==='approved'?'បានអនុម័ត':lv.status==='rejected'?'បានបដិសេធ':'រង់ចាំ';
-      html += `
-        <div class="card" onclick="showLeaveDetail('${lv.id}')" style="cursor:pointer;">
-          <div class="card-header">
-            <div>
-              <div class="card-title">${getLeaveTypeLabel(lv.type)}</div>
-              <div class="card-sub">${lv.startDate} → ${lv.endDate} · ${lv.days} ថ្ងៃ</div>
-            </div>
-            <div class="chip ${cls}">${lbl}</div>
-          </div>
-          <div style="font-size:12px;color:var(--text2);">${lv.reason}</div>
-          <div style="margin-top:10px;">
-            ${renderApprovalProgress(lv)}
-          </div>
-        </div>
-      `;
-    });
-  }
-  return html;
-}
-
-function renderApprovalProgress(lv) {
-  const steps = [lv.level1, lv.level2, lv.level3].filter(Boolean);
-  return `<div style="display:flex;gap:4px;align-items:center;">` +
-    steps.map((s,i) => {
-      const col = s.status==='approved'?'var(--green)':s.status==='rejected'?'var(--red)':'var(--border)';
-      return `<div style="flex:1;height:3px;border-radius:2px;background:${col};transition:background .3s;"></div>` +
-             (i < steps.length-1 ? `<div style="width:6px;height:6px;border-radius:50%;background:${col};"></div>` : '');
-    }).join('') +
-    `</div><div style="font-size:10px;color:var(--text3);margin-top:4px;">ជំហានទី ${steps.filter(s=>s.status==='approved').length}/${steps.length}</div>`;
-}
-
-function showLeaveRequestForm() {
-  const today = getTodayStr();
-  document.getElementById('modalTitle').textContent = 'ស្នើសុំច្បាប់';
-  document.getElementById('modalBody').innerHTML = `
-    <div class="section-title">ប្រភេទច្បាប់</div>
-    <div class="leave-type-grid" id="leaveTypeGrid">
-      ${['annual','sick','emergency','maternity','unpaid','other'].map(t =>
-        `<div class="leave-type-btn ${t==='annual'?'selected':''}" onclick="selectLeaveType('${t}')">${getLeaveTypeLabel(t)}</div>`
-      ).join('')}
-    </div>
-    <div class="form-group"><label>ថ្ងៃចាប់ផ្ដើម</label><input type="date" id="lvStart" value="${today}" min="${today}"/></div>
-    <div class="form-group"><label>ថ្ងៃបញ្ចប់</label><input type="date" id="lvEnd" value="${today}" min="${today}"/></div>
-    <div class="form-group"><label>មូលហេតុ</label><textarea id="lvReason" placeholder="សូមបញ្ជាក់មូលហេតុ..."></textarea></div>
-  `;
-  document.getElementById('modalActions').innerHTML = `
-    <button class="btn btn-ghost" style="flex:1;" onclick="closeModal()">បោះបង់</button>
-    <button class="btn btn-primary" style="flex:1;" onclick="submitLeaveRequest()">ដាក់ស្នើ</button>
-  `;
-  selectedLeaveType = 'annual';
-  document.getElementById('modalOverlay').classList.add('active');
-}
-
-function selectLeaveType(type) {
-  selectedLeaveType = type;
-  document.querySelectorAll('.leave-type-btn').forEach(b => b.classList.remove('selected'));
-  event.target.classList.add('selected');
-}
-
-function submitLeaveRequest() {
-  const start = document.getElementById('lvStart').value;
-  const end = document.getElementById('lvEnd').value;
-  const reason = document.getElementById('lvReason').value.trim();
-  if (!start || !end || !reason) { showToast('⚠ សូមបំពេញព័ត៌មានទាំងអស់', 'orange'); return; }
-  if (end < start) { showToast('⚠ ថ្ងៃបញ្ចប់មិនត្រឹមត្រូវ', 'red'); return; }
-
-  const days = Math.round((new Date(end) - new Date(start)) / 86400000) + 1;
-
-  // Build approval chain based on days
-  const directMgr = DB.users.find(u => u.id === currentUser.managerId);
-  const mgr2 = directMgr ? DB.users.find(u => u.id === directMgr.managerId) : null;
-  const mgr3 = mgr2 ? DB.users.find(u => u.id === mgr2.managerId) : null;
-
-  let level1 = { id: directMgr?.id, name: directMgr?.name || 'N/A', status:'pending', date:null, note:'' };
-  let level2 = null;
-  let level3 = null;
-
-  if (days >= 2 && mgr2) level2 = { id: mgr2.id, name: mgr2.name, status:'pending', date:null, note:'' };
-  if (days >= 3 && mgr3) level3 = { id: mgr3.id, name: mgr3.name, status:'pending', date:null, note:'' };
-
-  const newLeave = {
-    id: 'LV' + Date.now(),
-    empId: currentUser.id,
-    type: selectedLeaveType,
-    startDate: start,
-    endDate: end,
-    days: days,
-    reason: reason,
-    status: 'pending',
-    level1, level2, level3,
-    createdAt: getTodayStr()
-  };
-  DB.leaves.push(newLeave);
-
-  // Notify approver
-  if (directMgr) {
-    DB.notifications.push({ id:'N'+Date.now(), userId: directMgr.id, type:'leave_request', msg:`${currentUser.name} ស្នើ ${days} ថ្ងៃ (${start})`, read:false, date:getTodayStr() });
-  }
-
-  saveState();
-  closeModal();
-  showToast('✅ បានដាក់ស្នើរ', 'green');
-  updateNotifBadge();
-  renderCurrentTab();
-}
-
-// ============================================================
-// SALARY PAGE
-// ============================================================
-function renderSalary() {
-  const today = getTodayStr();
-  const yearMonth = today.substring(0,7);
-
-  let html = `<div style="font-size:18px;font-weight:700;margin-bottom:14px;">ប្រាក់ខែ</div>`;
-
-  if (currentUser.role === 'hr' || currentUser.role === 'admin') {
-    const empList = DB.users.filter(u => u.active);
-    html += `<div class="section-title">ខែ ${yearMonth}</div>`;
-    empList.forEach(emp => {
-      const att = DB.attendance.filter(a => a.empId === emp.id && a.date.startsWith(yearMonth));
-      const workDays = att.filter(a => a.status !== 'absent').length;
-      const lateCount = att.filter(a => a.status === 'late').length;
-      const absCount = att.filter(a => a.status === 'absent').length;
-      const approvedLeave = DB.leaves.filter(l => l.empId === emp.id && l.status === 'approved' && l.startDate.startsWith(yearMonth)).reduce((s,l) => s+l.days, 0);
-      const deduction = (absCount * emp.salary / 22) + (lateCount * 2);
-      const net = Math.max(0, emp.salary - deduction);
-
-      html += `
-        <div class="card" style="margin-bottom:10px;" onclick="showSalaryDetail('${emp.id}')">
-          <div class="card-header">
-            <div style="display:flex;align-items:center;gap:10px;">
-              <div class="avatar" style="width:36px;height:36px;font-size:12px;">${emp.name[0]}</div>
-              <div><div class="card-title">${emp.name}</div><div class="card-sub">${emp.id}</div></div>
-            </div>
-            <div style="text-align:right;"><div style="font-size:16px;font-weight:700;color:var(--green);font-family:var(--mono);">$${net.toFixed(0)}</div><div style="font-size:11px;color:var(--text2);">សុទ្ធ</div></div>
-          </div>
-          <div style="display:flex;gap:16px;font-size:12px;color:var(--text2);">
-            <span>ធ្វើការ: <strong style="color:var(--text)">${workDays}ថ្ងៃ</strong></span>
-            <span>យឺត: <strong style="color:var(--orange)">${lateCount}</strong></span>
-            <span>អវត្ត: <strong style="color:var(--red)">${absCount}</strong></span>
-            <span>ច្បាប់: <strong style="color:var(--accent)">${approvedLeave}</strong></span>
-          </div>
-          <div class="progress-bar" style="margin-top:8px;"><div class="progress-fill" style="width:${(workDays/22*100).toFixed(0)}%;background:linear-gradient(90deg,var(--accent),var(--green));"></div></div>
-        </div>
-      `;
-    });
-  }
-
-  return html;
-}
-
-function showSalaryDetail(empId) {
-  const emp = DB.users.find(u => u.id === empId);
-  if (!emp) return;
-  const yearMonth = getTodayStr().substring(0,7);
-  const att = DB.attendance.filter(a => a.empId === empId && a.date.startsWith(yearMonth));
-  const workDays = att.filter(a => a.status !== 'absent').length;
-  const lateCount = att.filter(a => a.status === 'late').length;
-  const absCount = att.filter(a => a.status === 'absent').length;
-  const deductAbs = (absCount * emp.salary / 22);
-  const deductLate = lateCount * 2;
-  const net = Math.max(0, emp.salary - deductAbs - deductLate);
-
-  document.getElementById('modalTitle').textContent = 'ប្រាក់ខែ - ' + emp.name;
-  document.getElementById('modalBody').innerHTML = `
-    <div class="salary-card">
-      <div class="salary-label">ប្រាក់ខែសុទ្ធ · ${yearMonth}</div>
-      <div class="salary-amount">$${net.toFixed(2)}</div>
-      <div class="salary-breakdown">
-        <div class="salary-item"><div class="salary-item-label">មូលដ្ឋាន</div><div class="salary-item-val" style="color:var(--green);">$${emp.salary}</div></div>
-        <div class="salary-item"><div class="salary-item-label">ថ្ងៃធ្វើការ</div><div class="salary-item-val">${workDays}/22</div></div>
-        <div class="salary-item"><div class="salary-item-label">កាត់ អវត្ត</div><div class="salary-item-val" style="color:var(--red);">-$${deductAbs.toFixed(2)}</div></div>
-        <div class="salary-item"><div class="salary-item-label">កាត់ យឺត</div><div class="salary-item-val" style="color:var(--orange);">-$${deductLate.toFixed(2)}</div></div>
-      </div>
-    </div>
-    <div class="info-row"><div class="info-label">លេខបុគ្គលិក</div><div class="info-value">${emp.id}</div></div>
-    <div class="info-row"><div class="info-label">តួនាទី</div><div class="info-value">${emp.position}</div></div>
-    <div class="info-row"><div class="info-label">សាខា</div><div class="info-value">${getBranchName(emp.branch)}</div></div>
-    <div class="info-row"><div class="info-label">Telegram</div><div class="info-value" style="font-family:var(--mono);font-size:12px;">${emp.telegramId}</div></div>
-  `;
-  document.getElementById('modalActions').innerHTML = `<button class="btn btn-ghost" style="flex:1;" onclick="closeModal()">បិទ</button>`;
-  document.getElementById('modalOverlay').classList.add('active');
-}
-
-// ============================================================
-// STAFF MANAGEMENT
-// ============================================================
-function renderStaff() {
-  let empList = currentUser.role === 'admin' ? DB.users : DB.users.filter(u => u.active);
-
-  let html = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-      <div style="font-size:18px;font-weight:700;">គ្រប់គ្រងបុគ្គលិក</div>
-      <button class="btn btn-primary btn-sm" onclick="showAddStaffForm()">
-        <svg width="14" height="14" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/><line x1="12" y1="8" x2="12" y2="16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="12" x2="16" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        បន្ថែម
-      </button>
-    </div>
-    <div class="search-wrap">
-      <div class="search-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2"/><line x1="21" y1="21" x2="16.65" y2="16.65" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
-      <input type="text" placeholder="ស្វែងរករ..." oninput="filterStaff(this.value)" id="staffSearch"/>
-    </div>
-  `;
-
-  html += `<div id="staffList">`;
-  empList.forEach(emp => {
-    html += renderStaffCard(emp);
+  const res = await api({
+    action:"leaveRequest",
+    staffID:currentUser.staffID,
+    name:currentUser.name,
+    fromDate:document.getElementById("fromDate").value,
+    toDate:document.getElementById("toDate").value,
+    days:document.getElementById("days").value,
+    reason:document.getElementById("reason").value,
+    manager1:"MGR001",
+    manager2:"DIR001",
+    manager3:"CEO001"
   });
-  html += `</div>`;
-  return html;
-}
 
-function renderStaffCard(emp) {
-  const roleClass = `role-${emp.role === 'branch_manager' ? 'bm' : emp.role}`;
-  return `
-    <div class="card" style="margin-bottom:8px;" onclick="showStaffDetail('${emp.id}')">
-      <div style="display:flex;align-items:center;gap:12px;">
-        <div class="avatar" style="width:44px;height:44px;font-size:16px;">${emp.name[0]}</div>
-        <div style="flex:1;min-width:0;">
-          <div style="font-weight:700;">${emp.name}</div>
-          <div style="font-size:12px;color:var(--text2);font-family:var(--mono);">${emp.id} · ${emp.telegramId}</div>
-          <div style="display:flex;gap:6px;margin-top:4px;">
-            <span class="role-badge ${roleClass}">${getRoleLabel(emp.role)}</span>
-            <span style="font-size:11px;color:var(--text2);">${getBranchName(emp.branch)}</span>
-          </div>
-        </div>
-        <div style="text-align:right;">
-          <div style="font-size:13px;font-weight:700;color:var(--green);">$${emp.salary}</div>
-          <div class="chip ${emp.active ? 'chip-green' : 'chip-red'}" style="margin-top:4px;">${emp.active?'សកម្ម':'ផ្អាក'}</div>
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-function filterStaff(q) {
-  const list = document.getElementById('staffList');
-  if (!list) return;
-  const filtered = DB.users.filter(u =>
-    u.name.toLowerCase().includes(q.toLowerCase()) ||
-    u.id.toLowerCase().includes(q.toLowerCase()) ||
-    u.telegramId.toLowerCase().includes(q.toLowerCase())
-  );
-  list.innerHTML = filtered.map(renderStaffCard).join('');
-}
-
-function showStaffDetail(empId) {
-  const emp = DB.users.find(u => u.id === empId);
-  if (!emp) return;
-  const mgr = DB.users.find(u => u.id === emp.managerId);
-
-  document.getElementById('modalTitle').textContent = 'ព័ត៌មានបុគ្គលិក';
-  document.getElementById('modalBody').innerHTML = `
-    <div class="profile-header" style="margin-bottom:16px;">
-      <div class="profile-avatar">${emp.name[0]}</div>
-      <div>
-        <div class="profile-name">${emp.name}</div>
-        <div class="profile-id">${emp.id}</div>
-        <div class="profile-role-wrap"><span class="role-badge role-${emp.role === 'branch_manager' ? 'bm' : emp.role}">${getRoleLabel(emp.role)}</span></div>
-      </div>
-    </div>
-    <div class="info-row"><div class="info-label">ឈ្មោះខ្មែរ</div><div class="info-value">${emp.nameKh}</div></div>
-    <div class="info-row"><div class="info-label">Telegram ID</div><div class="info-value" style="font-family:var(--mono);font-size:12px;">${emp.telegramId}</div></div>
-    <div class="info-row"><div class="info-label">សាខា</div><div class="info-value">${getBranchName(emp.branch)}</div></div>
-    <div class="info-row"><div class="info-label">នាយកដ្ឋាន</div><div class="info-value">${emp.dept}</div></div>
-    <div class="info-row"><div class="info-label">តួនាទី</div><div class="info-value">${emp.position}</div></div>
-    <div class="info-row"><div class="info-label">អ្នកគ្រប់គ្រងផ្ទាល់</div><div class="info-value">${mgr ? mgr.name : 'N/A'}</div></div>
-    <div class="info-row"><div class="info-label">ប្រាក់ខែ</div><div class="info-value" style="color:var(--green);">$${emp.salary}/ខែ</div></div>
-    <div class="info-row"><div class="info-label">ស្ថានភាព</div><div class="info-value"><span class="chip ${emp.active?'chip-green':'chip-red'}">${emp.active?'សកម្ម':'ផ្អាក'}</span></div></div>
-  `;
-  document.getElementById('modalActions').innerHTML = `
-    <button class="btn btn-ghost" style="flex:1;" onclick="closeModal()">បិទ</button>
-    ${currentUser.role === 'admin' ? `<button class="btn btn-orange" style="flex:1;" onclick="toggleEmpStatus('${emp.id}');closeModal();">${emp.active?'ផ្អាក':'ធ្វើឱ្យសកម្ម'}</button>` : ''}
-  `;
-  document.getElementById('modalOverlay').classList.add('active');
-}
-
-function showAddStaffForm() {
-  document.getElementById('modalTitle').textContent = 'បន្ថែមបុគ្គលិក';
-  document.getElementById('modalBody').innerHTML = `
-    <div class="form-group"><label>Staff ID</label><input type="text" id="nStaffId" placeholder="EMP009"/></div>
-    <div class="form-group"><label>ឈ្មោះ (ENG)</label><input type="text" id="nName" placeholder="John Doe"/></div>
-    <div class="form-group"><label>ឈ្មោះ (KH)</label><input type="text" id="nNameKh" placeholder="ចន ដូ"/></div>
-    <div class="form-group"><label>Telegram ID</label><input type="text" id="nTelegram" placeholder="@username"/></div>
-    <div class="form-group"><label>តួនាទី</label>
-      <select id="nRole">
-        <option value="staff">Staff</option>
-        <option value="chief">Chief</option>
-        <option value="branch_manager">Branch Manager</option>
-        <option value="hr">HR</option>
-        <option value="admin">Admin</option>
-      </select>
-    </div>
-    <div class="form-group"><label>សាខា</label>
-      <select id="nBranch">${DB.branches.map(b=>`<option value="${b.id}">${b.name}</option>`).join('')}</select>
-    </div>
-    <div class="form-group"><label>អ្នកគ្រប់គ្រងផ្ទាល់</label>
-      <select id="nManager"><option value="">-- មិនមាន --</option>${DB.users.map(u=>`<option value="${u.id}">${u.name} (${u.id})</option>`).join('')}</select>
-    </div>
-    <div class="form-group"><label>ប្រាក់ខែ ($)</label><input type="number" id="nSalary" placeholder="500"/></div>
-    <div class="form-group"><label>Password</label><input type="password" id="nPass" placeholder="password123"/></div>
-  `;
-  document.getElementById('modalActions').innerHTML = `
-    <button class="btn btn-ghost" style="flex:1;" onclick="closeModal()">បោះបង់</button>
-    <button class="btn btn-primary" style="flex:1;" onclick="submitAddStaff()">រក្សាទុក</button>
-  `;
-  document.getElementById('modalOverlay').classList.add('active');
-}
-
-function submitAddStaff() {
-  const id = document.getElementById('nStaffId').value.trim();
-  const name = document.getElementById('nName').value.trim();
-  const nameKh = document.getElementById('nNameKh').value.trim();
-  const telegram = document.getElementById('nTelegram').value.trim();
-  const role = document.getElementById('nRole').value;
-  const branch = document.getElementById('nBranch').value;
-  const managerId = document.getElementById('nManager').value;
-  const salary = parseFloat(document.getElementById('nSalary').value) || 0;
-  const pass = document.getElementById('nPass').value;
-
-  if (!id || !name || !pass) { showToast('⚠ សូមបំពេញព័ត៌មានចាំបាច់', 'orange'); return; }
-  if (DB.users.find(u => u.id === id)) { showToast('❌ Staff ID ជាន់គ្នា', 'red'); return; }
-
-  const mgr = DB.users.find(u => u.id === managerId);
-  DB.users.push({
-    id, name, nameKh: nameKh || name, telegramId: telegram || '@' + id.toLowerCase(),
-    telegramUid: Date.now(), role, branch, dept: 'General', position: role,
-    directManager: managerId || null, managerId: managerId || null,
-    salary, password: pass, active: true
-  });
-  saveState();
-  closeModal();
-  showToast('✅ បន្ថែមបុគ្គលិករួចរាល់', 'green');
-  renderCurrentTab();
-}
-
-function toggleEmpStatus(empId) {
-  const emp = DB.users.find(u => u.id === empId);
-  if (emp) { emp.active = !emp.active; saveState(); showToast(`✓ ${emp.active ? 'សកម្ម' : 'ផ្អាក'}`, 'green'); renderCurrentTab(); }
-}
-
-// ============================================================
-// SETTINGS PAGE
-// ============================================================
-function renderSettings() {
-  return `
-    <div style="font-size:18px;font-weight:700;margin-bottom:16px;">ការកំណត់</div>
-
-    <div class="section-title">គ្រប់គ្រងសាខា</div>
-    <div class="card" style="margin-bottom:12px;">
-      ${DB.branches.map(b => `
-        <div class="list-item">
-          <div style="width:36px;height:36px;border-radius:10px;background:rgba(79,142,247,.1);display:flex;align-items:center;justify-content:center;font-size:18px;">🏢</div>
-          <div class="list-item-info">
-            <div class="list-item-name">${b.name}</div>
-            <div class="list-item-sub">${b.address} · R=${b.radius}m</div>
-          </div>
-          <button class="btn btn-ghost btn-sm" onclick="editBranch('${b.id}')">កែ</button>
-        </div>
-      `).join('')}
-      <button class="btn btn-ghost" style="margin-top:10px;" onclick="showAddBranchForm()">+ បន្ថែមសាខា</button>
-    </div>
-
-    <div class="section-title">ប្រព័ន្ធ</div>
-    <div class="card">
-      <div class="list-item">
-        <div class="list-item-info"><div class="list-item-name">ម៉ោងចូលធ្វើការ</div><div class="list-item-sub">08:00 AM</div></div>
-        <div style="font-size:13px;font-family:var(--mono);color:var(--accent);">08:00</div>
-      </div>
-      <div class="list-item">
-        <div class="list-item-info"><div class="list-item-name">ម៉ោងចេញ</div><div class="list-item-sub">05:00 PM</div></div>
-        <div style="font-size:13px;font-family:var(--mono);color:var(--accent);">17:00</div>
-      </div>
-      <div class="list-item">
-        <div class="list-item-info"><div class="list-item-name">ឡើងថ្ងៃធ្វើការ</div><div class="list-item-sub">Mon–Sat</div></div>
-        <div style="font-size:13px;color:var(--accent);">22 ថ្ងៃ</div>
-      </div>
-    </div>
-
-    <div class="section-title" style="margin-top:16px;">ទិន្នន័យ</div>
-    <button class="btn btn-red" onclick="clearAllData()" style="margin-bottom:10px;">
-      <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6" stroke="currentColor" stroke-width="2"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" stroke="currentColor" stroke-width="2"/></svg>
-      Clear ទិន្នន័យទាំងអស់
-    </button>
-    <div style="font-size:11px;color:var(--text3);text-align:center;margin-bottom:24px;">Version 1.0.0 · HR Attendance System</div>
-  `;
-}
-
-function showAddBranchForm() {
-  document.getElementById('modalTitle').textContent = 'បន្ថែមសាខា';
-  document.getElementById('modalBody').innerHTML = `
-    <div class="form-group"><label>Branch ID</label><input type="text" id="nbId" placeholder="PP-02"/></div>
-    <div class="form-group"><label>ឈ្មោះ</label><input type="text" id="nbName" placeholder="PP Branch 02"/></div>
-    <div class="form-group"><label>អាសយដ្ឋាន</label><input type="text" id="nbAddr" placeholder="Khan Daun Penh"/></div>
-    <div class="form-group"><label>Latitude</label><input type="number" id="nbLat" placeholder="11.5564" step="0.0001"/></div>
-    <div class="form-group"><label>Longitude</label><input type="number" id="nbLng" placeholder="104.9282" step="0.0001"/></div>
-    <div class="form-group"><label>Radius (m)</label><input type="number" id="nbRadius" value="150"/></div>
-  `;
-  document.getElementById('modalActions').innerHTML = `
-    <button class="btn btn-ghost" style="flex:1;" onclick="closeModal()">បោះបង់</button>
-    <button class="btn btn-primary" style="flex:1;" onclick="submitAddBranch()">រក្សាទុក</button>
-  `;
-  document.getElementById('modalOverlay').classList.add('active');
-}
-
-function submitAddBranch() {
-  const id = document.getElementById('nbId').value.trim();
-  const name = document.getElementById('nbName').value.trim();
-  const addr = document.getElementById('nbAddr').value.trim();
-  const lat = parseFloat(document.getElementById('nbLat').value);
-  const lng = parseFloat(document.getElementById('nbLng').value);
-  const radius = parseInt(document.getElementById('nbRadius').value) || 150;
-  if (!id || !name) { showToast('⚠ ព័ត៌មានមិនគ្រប់', 'orange'); return; }
-  DB.branches.push({ id, name, nameKh: name, address: addr, lat, lng, radius });
-  saveState();
-  closeModal();
-  showToast('✅ បន្ថែមសាខារួចរាល់', 'green');
-  renderCurrentTab();
-}
-
-function editBranch(branchId) {
-  const branch = DB.branches.find(b => b.id === branchId);
-  if (!branch) return;
-  document.getElementById('modalTitle').textContent = 'កែប្រែសាខា';
-  document.getElementById('modalBody').innerHTML = `
-    <div class="form-group"><label>Radius (m)</label><input type="number" id="ebRadius" value="${branch.radius}"/></div>
-    <div class="form-group"><label>Latitude</label><input type="number" id="ebLat" value="${branch.lat}" step="0.0001"/></div>
-    <div class="form-group"><label>Longitude</label><input type="number" id="ebLng" value="${branch.lng}" step="0.0001"/></div>
-  `;
-  document.getElementById('modalActions').innerHTML = `
-    <button class="btn btn-ghost" style="flex:1;" onclick="closeModal()">បោះបង់</button>
-    <button class="btn btn-primary" style="flex:1;" onclick="saveBranchEdit('${branchId}')">រក្សាទុក</button>
-  `;
-  document.getElementById('modalOverlay').classList.add('active');
-}
-
-function saveBranchEdit(branchId) {
-  const branch = DB.branches.find(b => b.id === branchId);
-  if (!branch) return;
-  branch.radius = parseInt(document.getElementById('ebRadius').value) || 150;
-  branch.lat = parseFloat(document.getElementById('ebLat').value) || branch.lat;
-  branch.lng = parseFloat(document.getElementById('ebLng').value) || branch.lng;
-  saveState();
-  closeModal();
-  showToast('✅ កែប្រែរួចរាល់', 'green');
-  renderCurrentTab();
-}
-
-// ============================================================
-// PROFILE PAGE
-// ============================================================
-function renderProfile() {
-  const today = getTodayStr();
-  const yearMonth = today.substring(0,7);
-  const myAtt = DB.attendance.filter(a => a.empId === currentUser.id && a.date.startsWith(yearMonth));
-  const present = myAtt.filter(a => a.status === 'present').length;
-  const late = myAtt.filter(a => a.status === 'late').length;
-  const absent = myAtt.filter(a => a.status === 'absent').length;
-  const mgr = DB.users.find(u => u.id === currentUser.managerId);
-  const deductAbs = (absent * currentUser.salary / 22);
-  const deductLate = late * 2;
-  const net = Math.max(0, currentUser.salary - deductAbs - deductLate);
-
-  return `
-    <div style="font-size:18px;font-weight:700;margin-bottom:14px;">ប្រវត្តិរបស់ខ្ញុំ</div>
-    <div class="profile-header">
-      <div class="profile-avatar">${currentUser.name[0]}</div>
-      <div>
-        <div class="profile-name">${currentUser.name}</div>
-        <div style="font-size:13px;color:var(--text2);">${currentUser.nameKh}</div>
-        <div class="profile-id">${currentUser.id}</div>
-        <div class="profile-role-wrap">
-          <span class="role-badge role-${currentUser.role === 'branch_manager' ? 'bm' : currentUser.role}">${getRoleLabel(currentUser.role)}</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="card" style="margin-bottom:12px;">
-      <div class="info-row"><div class="info-label">Telegram</div><div class="info-value" style="font-family:var(--mono);font-size:12px;">${currentUser.telegramId}</div></div>
-      <div class="info-row"><div class="info-label">សាខា</div><div class="info-value">${getBranchName(currentUser.branch)}</div></div>
-      <div class="info-row"><div class="info-label">នាយកដ្ឋាន</div><div class="info-value">${currentUser.dept}</div></div>
-      <div class="info-row"><div class="info-label">តួនាទី</div><div class="info-value">${currentUser.position}</div></div>
-      <div class="info-row"><div class="info-label">អ្នកគ្រប់គ្រង</div><div class="info-value">${mgr ? mgr.name : 'N/A'}</div></div>
-    </div>
-
-    <div class="salary-card">
-      <div class="salary-label">ប្រាក់ខែ · ${yearMonth}</div>
-      <div class="salary-amount">$${net.toFixed(2)}</div>
-      <div class="salary-breakdown">
-        <div class="salary-item"><div class="salary-item-label">មូលដ្ឋាន</div><div class="salary-item-val" style="color:var(--green);">$${currentUser.salary}</div></div>
-        <div class="salary-item"><div class="salary-item-label">ធ្វើការ</div><div class="salary-item-val">${present + late}ថ្ងៃ</div></div>
-        <div class="salary-item"><div class="salary-item-label">កាត់ អវត្ត</div><div class="salary-item-val" style="color:var(--red);">-$${deductAbs.toFixed(0)}</div></div>
-        <div class="salary-item"><div class="salary-item-label">កាត់ យឺត</div><div class="salary-item-val" style="color:var(--orange);">-$${deductLate}</div></div>
-      </div>
-    </div>
-
-    <div class="section-title" style="margin-top:4px;">ប្រតិទិន</div>
-    ${renderMiniCalendar(currentUser.id)}
-
-    <button class="btn btn-red" onclick="doLogout()" style="margin-top:16px;margin-bottom:24px;">
-      <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      ចាកចេញ
-    </button>
-  `;
-}
-
-// ============================================================
-// NOTIFICATIONS
-// ============================================================
-function showNotifications() {
-  const myNotifs = DB.notifications.filter(n => n.userId === currentUser.id).sort((a,b) => b.date.localeCompare(a.date));
-  document.getElementById('modalTitle').textContent = 'ការជូនដំណឹង';
-  let html = '';
-  if (myNotifs.length === 0) {
-    html = `<div class="empty-state"><p>គ្មានការជូនដំណឹង</p></div>`;
-  } else {
-    myNotifs.forEach(n => {
-      const iconMap = { leave_request:'orange', leave_approved:'green', leave_rejected:'red', attendance:'blue' };
-      const col = iconMap[n.type] || 'blue';
-      html += `
-        <div class="notif-item">
-          <div class="notif-icon ${col}">
-            <svg width="18" height="18" fill="none" viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          </div>
-          <div style="flex:1;">
-            <div style="font-size:13px;font-weight:${n.read?400:600};">${n.msg}</div>
-            <div style="font-size:11px;color:var(--text3);margin-top:2px;">${n.date}</div>
-          </div>
-          <div class="notif-dot ${n.read?'read':''}"></div>
-        </div>
-      `;
-      n.read = true;
-    });
+  if(res.status){
+    alert("Leave Submitted");
   }
-  document.getElementById('modalBody').innerHTML = html;
-  document.getElementById('modalActions').innerHTML = `<button class="btn btn-ghost" style="flex:1;" onclick="closeModal()">បិទ</button>`;
-  document.getElementById('modalOverlay').classList.add('active');
-  updateNotifBadge();
-  saveState();
 }
 
-function updateNotifBadge() {
-  const unread = DB.notifications.filter(n => n.userId === currentUser?.id && !n.read).length;
-  const badge = document.getElementById('notifBadge');
-  if (badge) { badge.style.display = unread > 0 ? 'block' : 'none'; badge.textContent = unread; }
+function clearData(){
+
+  document.getElementById("attendanceBody").innerHTML = "";
 }
 
-// ============================================================
-// MODAL
-// ============================================================
-function closeModal(event) {
-  if (event && event.target !== document.getElementById('modalOverlay')) return;
-  document.getElementById('modalOverlay').classList.remove('active');
-}
-
-// ============================================================
-// HELPERS
-// ============================================================
-function showEmpDetails(empId) { showStaffDetail(empId); }
-
-function showToast(msg, color='green') {
-  const t = document.getElementById('toast');
-  const colorMap = { green:'var(--green)', red:'var(--red)', orange:'var(--orange)', blue:'var(--accent)' };
-  t.textContent = msg;
-  t.style.color = colorMap[color] || colorMap.green;
-  t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2500);
-}
-
-function getTodayStr() {
-  const d = new Date();
-  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-}
-
-function formatDate(str) {
-  if (!str) return '';
-  const d = new Date(str);
-  return d.toLocaleDateString('km-KH', { weekday:'short', year:'numeric', month:'short', day:'numeric' });
-}
-
-function getRoleLabel(role) {
-  const map = { admin:'អ្នកគ្រប់គ្រងប្រព័ន្ធ', hr:'ធនធានមនុស្ស', branch_manager:'ប្រធានសាខា', chief:'ចៀហ្វ', staff:'បុគ្គលិក' };
-  return map[role] || role;
-}
-
-function getBranchName(id) {
-  const b = DB.branches.find(b => b.id === id);
-  return b ? b.name : id;
-}
-
-function getLeaveTypeLabel(type) {
-  const map = { annual:'ច្បាប់ប្រចាំឆ្នាំ', sick:'ច្បាប់ឈឺ', emergency:'ច្បាប់ហ្វំ', maternity:'ច្បាប់ពេលសម្រាល', unpaid:'ច្បាប់ដោយគ្មានប្រាក់', other:'ផ្សេងៗ' };
-  return map[type] || type;
-}
-
-function getDistance(lat1, lng1, lat2, lng2) {
-  const R = 6371e3;
-  const p1 = lat1 * Math.PI / 180, p2 = lat2 * Math.PI / 180;
-  const dp = (lat2-lat1) * Math.PI / 180, dl = (lng2-lng1) * Math.PI / 180;
-  const a = Math.sin(dp/2)*Math.sin(dp/2) + Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)*Math.sin(dl/2);
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-}
-
-function initClock() {
-  // Clock tick for login page
-}
-
-// ============================================================
-// SVG ICONS
-// ============================================================
-function iconHome() { return `<svg width="22" height="22" fill="none" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="9 22 9 12 15 12 15 22" stroke="currentColor" stroke-width="2"/></svg>`; }
-function iconScan() { return `<svg width="22" height="22" fill="none" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke="currentColor" stroke-width="2"/></svg>`; }
-function iconList() { return `<svg width="22" height="22" fill="none" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" stroke-width="2"/><path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`; }
-function iconApprove() { return `<svg width="22" height="22" fill="none" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`; }
-function iconLeave() { return `<svg width="22" height="22" fill="none" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="14 2 14 8 20 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`; }
-function iconSalary() { return `<svg width="22" height="22" fill="none" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" stroke="currentColor" stroke-width="2"/><line x1="2" y1="10" x2="22" y2="10" stroke="currentColor" stroke-width="2"/></svg>`; }
-function iconStaff() { return `<svg width="22" height="22" fill="none" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="2"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`; }
-function iconSettings() { return `<svg width="22" height="22" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" stroke="currentColor" stroke-width="2"/></svg>`; }
-function iconProfile() { return `<svg width="22" height="22" fill="none" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="7" r="4" stroke="currentColor" stroke-width="2"/></svg>`; }
 </script>
+
 </body>
 </html>
