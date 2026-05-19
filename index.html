@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>វត្តមានបុគ្គលិក | HR Attendance System</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0f1e;
+  --surface: #111827;
+  --surface2: #1a2236;
+  --surface3: #1e2d4a;
+  --border: #1e3a5f;
+  --accent: #00d4ff;
+  --accent2: #0095ff;
+  --accent3: #7c3aed;
+  --green: #10b981;
+  --red: #ef4444;
+  --orange: #f59e0b;
+  --yellow: #fbbf24;
+  --text: #e2e8f0;
+  --text2: #94a3b8;
+  --text3: #64748b;
+  --card-glow: 0 0 30px rgba(0,212,255,0.08);
+  --radius: 16px;
+  --radius-sm: 10px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: 'Kantumruy Pro', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  font-size: 14px;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at 20% 20%, rgba(0,149,255,0.06) 0%, transparent 60%),
+              radial-gradient(ellipse at 80% 80%, rgba(124,58,237,0.06) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── HEADER ── */
+.app-header {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(10,15,30,0.92);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 16px;
+}
+.header-inner { display: flex; align-items: center; justify-content: space-between; }
+.header-logo { display: flex; align-items: center; gap: 10px; }
+.logo-icon {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent2), var(--accent3));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; box-shadow: 0 0 16px rgba(0,149,255,0.4);
+}
+.logo-text { font-size: 15px; font-weight: 700; color: var(--text); letter-spacing: -.3px; }
+.logo-sub { font-size: 10px; color: var(--accent); font-family: 'IBM Plex Mono', monospace; }
+.user-badge {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 20px; padding: 5px 12px 5px 5px; cursor: pointer;
+  transition: all .2s;
+}
+.user-badge:hover { border-color: var(--accent); }
+.user-avatar {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent2), var(--accent3));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700;
+}
+.user-name { font-size: 12px; font-weight: 600; }
+.user-role { font-size: 10px; color: var(--accent); font-family: 'IBM Plex Mono', monospace; }
+
+/* ── NAV TABS ── */
+.nav-tabs {
+  display: flex; gap: 4px;
+  padding: 10px 12px;
+  overflow-x: auto; scrollbar-width: none;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.nav-tabs::-webkit-scrollbar { display: none; }
+.nav-tab {
+  flex-shrink: 0; padding: 7px 14px;
+  border-radius: 20px; border: 1px solid transparent;
+  font-size: 12px; font-weight: 500; cursor: pointer;
+  color: var(--text2); transition: all .2s; white-space: nowrap;
+  background: transparent;
+}
+.nav-tab.active {
+  background: rgba(0,149,255,0.15);
+  border-color: var(--accent2); color: var(--accent);
+}
+.nav-tab:hover:not(.active) { background: var(--surface2); color: var(--text); }
+
+/* ── MAIN CONTENT ── */
+.main { padding: 16px; position: relative; z-index: 1; }
+.page { display: none; animation: fadeIn .25s ease; }
+.page.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ── CARDS ── */
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px; margin-bottom: 12px;
+  box-shadow: var(--card-glow);
+}
+.card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.card-title { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.card-title .icon { font-size: 16px; }
+.section-label {
+  font-size: 10px; font-weight: 600; color: var(--accent);
+  font-family: 'IBM Plex Mono', monospace; letter-spacing: 1px;
+  text-transform: uppercase; margin-bottom: 10px; padding-left: 2px;
+}
+
+/* ── STATS GRID ── */
+.stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+.stat-card {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 14px 12px; text-align: center;
+  transition: all .2s; position: relative; overflow: hidden;
+}
+.stat-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0;
+  height: 2px; background: var(--accent-color, var(--accent));
+}
+.stat-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.stat-num { font-size: 26px; font-weight: 700; font-family: 'IBM Plex Mono', monospace; line-height: 1; }
+.stat-label { font-size: 11px; color: var(--text2); margin-top: 4px; }
+
+/* ── FORM ── */
+.form-group { margin-bottom: 14px; }
+.form-label { font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 6px; display: block; }
+.form-control {
+  width: 100%; background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 10px 12px; color: var(--text);
+  font-family: 'Kantumruy Pro', sans-serif; font-size: 13px;
+  transition: all .2s; outline: none;
+}
+.form-control:focus { border-color: var(--accent2); box-shadow: 0 0 0 3px rgba(0,149,255,0.1); }
+select.form-control { cursor: pointer; }
+.form-control option { background: var(--surface2); color: var(--text); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* ── BUTTONS ── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 10px 18px; border-radius: var(--radius-sm); border: none;
+  font-family: 'Kantumruy Pro', sans-serif; font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: all .2s; white-space: nowrap;
+}
+.btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+.btn-primary { background: linear-gradient(135deg, var(--accent2), var(--accent3)); color: #fff; }
+.btn-primary:hover:not(:disabled) { opacity: .9; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,149,255,0.35); }
+.btn-success { background: var(--green); color: #fff; }
+.btn-success:hover:not(:disabled) { opacity: .9; transform: translateY(-1px); }
+.btn-danger { background: var(--red); color: #fff; }
+.btn-danger:hover:not(:disabled) { opacity: .9; }
+.btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text2); }
+.btn-outline:hover:not(:disabled) { border-color: var(--accent2); color: var(--text); }
+.btn-sm { padding: 6px 12px; font-size: 11px; border-radius: 8px; }
+.btn-block { width: 100%; }
+.btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ── TABLE ── */
+.table-wrap { overflow-x: auto; border-radius: var(--radius-sm); border: 1px solid var(--border); }
+table { width: 100%; border-collapse: collapse; }
+thead tr { background: var(--surface3); }
+th { padding: 10px 12px; text-align: left; font-size: 11px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .5px; white-space: nowrap; }
+td { padding: 10px 12px; border-top: 1px solid var(--border); font-size: 12px; white-space: nowrap; }
+tr:hover td { background: rgba(255,255,255,.02); }
+
+/* ── BADGES ── */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px; border-radius: 20px; font-size: 10px; font-weight: 700;
+  font-family: 'IBM Plex Mono', monospace; letter-spacing: .3px;
+}
+.badge-green { background: rgba(16,185,129,.15); color: var(--green); border: 1px solid rgba(16,185,129,.3); }
+.badge-red { background: rgba(239,68,68,.15); color: var(--red); border: 1px solid rgba(239,68,68,.3); }
+.badge-orange { background: rgba(245,158,11,.15); color: var(--orange); border: 1px solid rgba(245,158,11,.3); }
+.badge-blue { background: rgba(0,149,255,.15); color: var(--accent2); border: 1px solid rgba(0,149,255,.3); }
+.badge-purple { background: rgba(124,58,237,.15); color: #a78bfa; border: 1px solid rgba(124,58,237,.3); }
+.badge-gray { background: rgba(100,116,139,.15); color: var(--text3); border: 1px solid rgba(100,116,139,.3); }
+
+/* ── QR / SCAN AREA ── */
+.scan-zone {
+  background: var(--surface2); border: 2px dashed var(--border);
+  border-radius: var(--radius); padding: 32px 16px; text-align: center;
+  transition: all .3s; cursor: pointer;
+}
+.scan-zone:hover, .scan-zone.active { border-color: var(--accent); background: rgba(0,212,255,.04); }
+.scan-icon { font-size: 48px; margin-bottom: 12px; }
+.scan-pulse {
+  width: 80px; height: 80px; border-radius: 50%; margin: 0 auto 16px;
+  background: rgba(0,212,255,.1); display: flex; align-items: center; justify-content: center;
+  font-size: 36px; animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(0,212,255,0.3); }
+  50% { box-shadow: 0 0 0 16px rgba(0,212,255,0); }
+}
+
+/* ── LOCATION PIN ── */
+.location-display {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 12px; margin-top: 10px;
+}
+.loc-icon { font-size: 24px; flex-shrink: 0; }
+.loc-info { flex: 1; }
+.loc-name { font-size: 13px; font-weight: 600; }
+.loc-coords { font-size: 10px; color: var(--text3); font-family: 'IBM Plex Mono', monospace; margin-top: 2px; }
+.loc-distance { font-size: 11px; font-weight: 700; }
+
+/* ── LEAVE REQUEST ── */
+.leave-type-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.leave-type-btn {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 10px 6px; text-align: center;
+  cursor: pointer; transition: all .2s;
+}
+.leave-type-btn.selected { border-color: var(--accent2); background: rgba(0,149,255,.1); }
+.leave-type-btn .lt-icon { font-size: 20px; margin-bottom: 4px; }
+.leave-type-btn .lt-name { font-size: 11px; font-weight: 600; }
+
+/* ── APPROVAL ITEM ── */
+.approval-item {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 12px; margin-bottom: 8px;
+  transition: all .2s;
+}
+.appr-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.appr-name { font-size: 13px; font-weight: 700; }
+.appr-meta { font-size: 11px; color: var(--text2); margin-top: 2px; }
+.appr-actions { display: flex; gap: 6px; margin-top: 10px; }
+
+/* ── MODAL ── */
+.modal-overlay {
+  display: none; position: fixed; inset: 0; z-index: 999;
+  background: rgba(0,0,0,.7); backdrop-filter: blur(6px);
+  align-items: flex-end; justify-content: center;
+}
+.modal-overlay.active { display: flex; }
+.modal-sheet {
+  background: var(--surface); border-radius: 24px 24px 0 0;
+  border: 1px solid var(--border); width: 100%; max-width: 480px;
+  padding: 20px 16px; padding-bottom: 32px;
+  animation: slideUp .3s ease;
+  max-height: 92vh; overflow-y: auto;
+}
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.modal-handle { width: 40px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 16px; }
+.modal-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+
+/* ── TIMELINE ── */
+.timeline { position: relative; padding-left: 20px; }
+.timeline::before { content: ''; position: absolute; left: 7px; top: 0; bottom: 0; width: 2px; background: var(--border); }
+.tl-item { position: relative; padding-bottom: 16px; }
+.tl-dot {
+  position: absolute; left: -20px; top: 2px;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--surface); border: 2px solid var(--border);
+  display: flex; align-items: center; justify-content: center; font-size: 7px;
+}
+.tl-dot.done { border-color: var(--green); background: rgba(16,185,129,.2); }
+.tl-dot.pending { border-color: var(--orange); background: rgba(245,158,11,.2); }
+.tl-dot.rejected { border-color: var(--red); background: rgba(239,68,68,.2); }
+.tl-title { font-size: 12px; font-weight: 600; }
+.tl-sub { font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+/* ── TOAST ── */
+.toast-container { position: fixed; top: 80px; right: 16px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 12px 16px; min-width: 220px;
+  display: flex; align-items: center; gap: 10px; font-size: 13px;
+  animation: toastIn .3s ease;
+  box-shadow: 0 8px 24px rgba(0,0,0,.4);
+}
+@keyframes toastIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+.toast.success { border-left: 3px solid var(--green); }
+.toast.error { border-left: 3px solid var(--red); }
+.toast.info { border-left: 3px solid var(--accent); }
+
+/* ── EMPTY STATE ── */
+.empty-state { text-align: center; padding: 32px 16px; color: var(--text3); }
+.empty-icon { font-size: 40px; margin-bottom: 10px; opacity: .5; }
+.empty-text { font-size: 13px; }
+
+/* ── PROFILE CARD ── */
+.profile-banner {
+  background: linear-gradient(135deg, var(--accent2), var(--accent3));
+  border-radius: var(--radius) var(--radius) 0 0; padding: 20px 16px 40px;
+  position: relative; overflow: hidden;
+}
+.profile-banner::after {
+  content: ''; position: absolute; inset: 0;
+  background: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23fff' fill-opacity='0.05'%3E%3Ccircle cx='20' cy='20' r='3'/%3E%3C/g%3E%3C/svg%3E");
+}
+.profile-avatar-wrap { margin-top: -24px; margin-left: 16px; position: relative; z-index: 1; width: 60px; height: 60px; }
+.profile-big-avatar {
+  width: 60px; height: 60px; border-radius: 16px;
+  background: linear-gradient(135deg, var(--accent2), var(--accent3));
+  border: 3px solid var(--surface); display: flex; align-items: center;
+  justify-content: center; font-size: 24px; font-weight: 700;
+}
+
+/* ── SEARCH BAR ── */
+.search-bar {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 8px 12px; margin-bottom: 12px;
+}
+.search-bar input {
+  flex: 1; background: transparent; border: none; outline: none;
+  color: var(--text); font-family: 'Kantumruy Pro', sans-serif; font-size: 13px;
+}
+.search-bar input::placeholder { color: var(--text3); }
+
+/* ── PROGRESS ── */
+.progress-bar { height: 6px; background: var(--surface3); border-radius: 3px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 3px; transition: width .5s; }
+
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.divider { height: 1px; background: var(--border); margin: 14px 0; }
+.flex { display: flex; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.gap-2 { gap: 8px; }
+.mt-2 { margin-top: 8px; }
+.mt-3 { margin-top: 12px; }
+.text-sm { font-size: 12px; }
+.text-xs { font-size: 11px; }
+.text-muted { color: var(--text2); }
+.text-accent { color: var(--accent); }
+.font-mono { font-family: 'IBM Plex Mono', monospace; }
+.fw-700 { font-weight: 700; }
+
+.att-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.att-item:last-child { border-bottom: none; }
+.att-avatar {
+  width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--accent2), var(--accent3));
+  display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px;
+}
+.att-info { flex: 1; min-width: 0; }
+.att-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.att-sub { font-size: 11px; color: var(--text2); margin-top: 1px; }
+.att-time { text-align: right; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; }
+.att-time-sub { font-size: 10px; color: var(--text3); text-align: right; }
+
+.mini-chart { display: flex; align-items: flex-end; gap: 4px; height: 50px; }
+.chart-bar { flex: 1; border-radius: 4px 4px 0 0; min-height: 4px; transition: all .3s; }
+.chart-labels { display: flex; gap: 4px; margin-top: 4px; }
+.chart-label { flex: 1; text-align: center; font-size: 9px; color: var(--text3); font-family: 'IBM Plex Mono', monospace; }
+
+.gps-ring { position: relative; width: 56px; height: 56px; display: inline-flex; align-items: center; justify-content: center; }
+.gps-ring::before, .gps-ring::after { content: ''; position: absolute; border-radius: 50%; border: 2px solid var(--accent); animation: gpsRing 2s infinite; }
+.gps-ring::before { width: 100%; height: 100%; animation-delay: 0s; }
+.gps-ring::after { width: 70%; height: 70%; animation-delay: .5s; }
+@keyframes gpsRing { 0% { opacity: 1; transform: scale(.7); } 100% { opacity: 0; transform: scale(1.3); } }
+.gps-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--accent); z-index: 1; box-shadow: 0 0 10px var(--accent); }
+
+.spinner { width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.demo-switcher { background: rgba(124,58,237,.1); border: 1px solid rgba(124,58,237,.3); border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 12px; }
+.demo-label { font-size: 10px; color: #a78bfa; font-family: 'IBM Plex Mono', monospace; margin-bottom: 6px; }
+.demo-roles { display: flex; gap: 6px; flex-wrap: wrap; }
+.demo-role-btn { padding: 4px 10px; border-radius: 20px; font-size: 11px; background: var(--surface3); border: 1px solid var(--border); color: var(--text2); cursor: pointer; transition: all .2s; }
+.demo-role-btn.active { background: rgba(124,58,237,.2); border-color: #7c3aed; color: #a78bfa; }
+
+.num-hl { color: var(--accent); font-family: 'IBM Plex Mono', monospace; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<div class="app-header">
+  <div class="header-inner">
+    <div class="header-logo">
+      <div class="logo-icon">📋</div>
+      <div>
+        <div class="logo-text">HR Attendance</div>
+        <div class="logo-sub">TELEGRAM MINI APP</div>
+      </div>
+    </div>
+    <div class="user-badge" onclick="showPage('profile')">
+      <div class="user-avatar" id="headerAvatar">A</div>
+      <div>
+        <div class="user-name" id="headerName">Admin</div>
+        <div class="user-role" id="headerRole">SUPER_ADMIN</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="nav-tabs" id="navTabs">
+  <div class="nav-tab active" onclick="showPage('dashboard')" data-page="dashboard">🏠 ផ្ទះ</div>
+  <div class="nav-tab" onclick="showPage('scan')" data-page="scan">📍 ស្កេន</div>
+  <div class="nav-tab" onclick="showPage('attendance')" data-page="attendance">📊 វត្តមាន</div>
+  <div class="nav-tab" onclick="showPage('leave')" data-page="leave">📝 ច្បាប់</div>
+  <div class="nav-tab" onclick="showPage('approval')" data-page="approval" id="tabApproval">✅ អនុម័ត</div>
+  <div class="nav-tab" onclick="showPage('employees')" data-page="employees" id="tabEmployees">👥 បុគ្គលិក</div>
+  <div class="nav-tab" onclick="showPage('branches')" data-page="branches" id="tabBranches">🏢 សាខា</div>
+  <div class="nav-tab" onclick="showPage('reports')" data-page="reports" id="tabReports">📈 របាយការណ៍</div>
+  <div class="nav-tab" onclick="showPage('payroll')" data-page="payroll" id="tabPayroll">💰 ប្រាក់ខែ</div>
+  <div class="nav-tab" onclick="showPage('settings')" data-page="settings" id="tabSettings">⚙️ Setting</div>
+</div>
+
+<div class="main">
+
+  <div class="page active" id="page-dashboard">
+    <div class="demo-switcher">
+      <div class="demo-label">🎭 PRODUCTION MODE (តួនាទីគណនីបច្ចុប្បន្ន)</div>
+      <div class="demo-roles" id="demoRolesContainer">
+        <div class="demo-role-btn active" id="activeRoleIndicator">Loading User context...</div>
+      </div>
+    </div>
+
+    <div class="section-label">ព័ត៌មានថ្ងៃនេះ</div>
+    <div class="stats-grid">
+      <div class="stat-card" style="--accent-color:var(--green)">
+        <div class="stat-num" style="color:var(--green)" id="dashPresent">0</div>
+        <div class="stat-label">🟢 មានវត្តមាន</div>
+      </div>
+      <div class="stat-card" style="--accent-color:var(--red)">
+        <div class="stat-num" style="color:var(--red)" id="dashAbsent">0</div>
+        <div class="stat-label">🔴 អវត្តមាន</div>
+      </div>
+      <div class="stat-card" style="--accent-color:var(--orange)">
+        <div class="stat-num" style="color:var(--orange)" id="dashLate">0</div>
+        <div class="stat-label">🟡 យឺតម៉ោង</div>
+      </div>
+      <div class="stat-card" style="--accent-color:var(--accent)">
+        <div class="stat-num" style="color:var(--accent)" id="dashLeave">0</div>
+        <div class="stat-label">🔵 ច្បាប់</div>
+      </div>
+    </div>
+
+    <div class="section-label">សកម្មភាពរហ័ស</div>
+    <div class="card">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <button class="btn btn-primary" onclick="showPage('scan')">📍 ស្កេនវត្តមាន</button>
+        <button class="btn btn-outline" onclick="showPage('leave')">📝 ស្នើសុំច្បាប់</button>
+        <button class="btn btn-outline" onclick="showPage('attendance')">📋 មើលវត្តមាន</button>
+        <button class="btn btn-outline" onclick="showPage('reports')">📈 របាយការណ៍</button>
+      </div>
+    </div>
+
+    <div class="section-label">វត្តមានថ្មីៗ</div>
+    <div class="card" id="recentAttList">
+      <div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">មិនមានទំនាក់ទំនង</div></div>
+    </div>
+
+    <div class="section-label" id="dashApprLabel">ការស្នើសុំរង់ចាំ</div>
+    <div id="dashApprSection">
+       <div class="empty-state"><div class="empty-icon">✅</div><div class="empty-text">មិនមានការស្នើសុំ</div></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-scan">
+    <div class="section-label">ស្កេនវត្តមាន GPS</div>
+
+    <div class="card" style="text-align:center;padding:20px">
+      <div style="font-size:36px;font-weight:700;font-family:'IBM Plex Mono',monospace;color:var(--accent)" id="clockDisplay">00:00:00</div>
+      <div style="font-size:13px;color:var(--text2);margin-top:4px" id="dateDisplay">--</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">📡</span> ទីតាំង GPS</div>
+      <div style="display:flex;align-items:center;gap:16px;padding:8px 0">
+        <div class="gps-ring"><div class="gps-dot"></div></div>
+        <div style="flex:1">
+          <div style="font-size:13px;font-weight:600" id="gpsStatus">🔄 កំពុងស្វែងរក GPS...</div>
+          <div style="font-size:11px;color:var(--text2);margin-top:3px;font-family:'IBM Plex Mono',monospace" id="gpsCoords">--</div>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="refreshGPS()">🔄</button>
+      </div>
+      <div id="locationValidation" style="display:none">
+        <div class="location-display">
+          <div class="loc-icon">🏢</div>
+          <div class="loc-info">
+            <div class="loc-name" id="nearestBranch">--</div>
+            <div class="loc-coords" id="nearestCoords">--</div>
+          </div>
+          <div>
+            <div class="loc-distance" id="distanceVal" style="color:var(--green)">0m</div>
+            <div class="att-time-sub">ពីទីតាំង</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="form-row">
+        <button class="btn btn-success btn-block" onclick="doCheckInOutApi('checkIn')" id="btnCheckIn" disabled>
+          ✅ ចូលធ្វើការ
+        </button>
+        <button class="btn btn-danger btn-block" onclick="doCheckInOutApi('checkOut')" id="btnCheckOut" disabled>
+          🚪 ចេញធ្វើការ
+        </button>
+      </div>
+      <div class="divider"></div>
+      <div id="todayScanStatus" style="text-align:center;padding:8px;color:var(--text2);font-size:13px">
+        📭 មិនទាន់មានការស្កេននៅថ្ងៃនេះ
+      </div>
+    </div>
+
+    <div class="section-label">ប្រវត្តិស្កេនថ្ងៃនេះ</div>
+    <div class="card" id="scanHistoryToday">
+      <div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">មិនទាន់មានការស្កេន</div></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-attendance">
+    <div class="section-label">បញ្ជីវត្តមាន</div>
+
+    <div class="card">
+      <div class="form-row">
+        <div class="form-group" style="margin:0">
+          <label class="form-label">ថ្ងៃ</label>
+          <input type="date" class="form-control" id="attFilterDate">
+        </div>
+        <div class="form-group" style="margin:0">
+          <label class="form-label">សាខា</label>
+          <select class="form-control" id="attFilterBranch">
+            <option value="">ទាំងអស់</option>
+          </select>
+        </div>
+      </div>
+      <div class="mt-2 btn-group">
+        <button class="btn btn-primary btn-sm" onclick="renderAttendanceUI()">🔍 ស្វែងរក</button>
+        <button class="btn btn-outline btn-sm" onclick="exportAttendance()">📤 Export</button>
+        <button class="btn btn-outline btn-sm" onclick="clearAttFilter()">🗑 Clear</button>
+      </div>
+    </div>
+
+    <div class="stats-grid" style="grid-template-columns:repeat(4,1fr)">
+      <div class="stat-card" style="--accent-color:var(--green);padding:10px 6px">
+        <div class="stat-num" style="color:var(--green);font-size:20px" id="attSumP">0</div>
+        <div class="stat-label">មកធ្វើ</div>
+      </div>
+      <div class="stat-card" style="--accent-color:var(--red);padding:10px 6px">
+        <div class="stat-num" style="color:var(--red);font-size:20px" id="attSumA">0</div>
+        <div class="stat-label">អវត្តមាន</div>
+      </div>
+      <div class="stat-card" style="--accent-color:var(--orange);padding:10px 6px">
+        <div class="stat-num" style="color:var(--orange);font-size:20px" id="attSumL">0</div>
+        <div class="stat-label">យឺត</div>
+      </div>
+      <div class="stat-card" style="--accent-color:var(--accent);padding:10px 6px">
+        <div class="stat-num" style="color:var(--accent);font-size:20px" id="attSumLv">0</div>
+        <div class="stat-label">ច្បាប់</div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>បុគ្គលិក</th>
+            <th>សាខា</th>
+            <th>ចូល</th>
+            <th>ចេញ</th>
+            <th>ស្ថានភាព</th>
+          </tr>
+        </thead>
+        <tbody id="attTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="page" id="page-leave">
+    <div class="section-label">ស្នើសុំច្បាប់</div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">📊</span> ច្បាប់នៅសល់</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+        <div style="text-align:center;padding:10px;background:var(--surface2);border-radius:10px">
+          <div style="font-size:22px;font-weight:700;color:var(--accent);font-family:'IBM Plex Mono',monospace">12</div>
+          <div style="font-size:10px;color:var(--text2)">ប្រចាំឆ្នាំ</div>
+        </div>
+        <div style="text-align:center;padding:10px;background:var(--surface2);border-radius:10px">
+          <div style="font-size:22px;font-weight:700;color:var(--green);font-family:'IBM Plex Mono',monospace">5</div>
+          <div style="font-size:10px;color:var(--text2)">ជំងឺ</div>
+        </div>
+        <div style="text-align:center;padding:10px;background:var(--surface2);border-radius:10px">
+          <div style="font-size:22px;font-weight:700;color:var(--orange);font-family:'IBM Plex Mono',monospace">3</div>
+          <div style="font-size:10px;color:var(--text2)">បន្ទាន់</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">📝</span> ស្នើសុំថ្មី</div>
+      <div class="form-group">
+        <label class="form-label">ប្រភេទច្បាប់</label>
+        <div class="leave-type-grid" id="leaveTypeGrid">
+          <div class="leave-type-btn selected" onclick="selectLeaveType(this,'annual')"><div class="lt-icon">🏖️</div><div class="lt-name">ប្រចាំឆ្នាំ</div></div>
+          <div class="leave-type-btn" onclick="selectLeaveType(this,'sick')"><div class="lt-icon">🏥</div><div class="lt-name">ជំងឺ</div></div>
+          <div class="leave-type-btn" onclick="selectLeaveType(this,'emergency')"><div class="lt-icon">⚡</div><div class="lt-name">បន្ទាន់</div></div>
+          <div class="leave-type-btn" onclick="selectLeaveType(this,'maternity')"><div class="lt-icon">👶</div><div class="lt-name">មាតុភាព</div></div>
+          <div class="leave-type-btn" onclick="selectLeaveType(this,'unpaid')"><div class="lt-icon">💸</div><div class="lt-name">គ្មានប្រាក់</div></div>
+          <div class="leave-type-btn" onclick="selectLeaveType(this,'other')"><div class="lt-icon">📋</div><div class="lt-name">ផ្សេងៗ</div></div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">ថ្ងៃចាប់ផ្តើម</label>
+          <input type="date" class="form-control" id="leaveStart">
+        </div>
+        <div class="form-group">
+          <label class="form-label">ថ្ងៃបញ្ចប់</label>
+          <input type="date" class="form-control" id="leaveEnd">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">មូលហេតុ</label>
+        <textarea class="form-control" id="leaveReason" rows="3" placeholder="សរសេរមូលហេតុ..."></textarea>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="submitLeaveApi()">📤 ដាក់ស្នើ</button>
+        <button class="btn btn-outline" onclick="clearLeaveForm()">🗑 Clear</button>
+      </div>
+    </div>
+
+    <div class="section-label">ប្រវត្តិច្បាប់</div>
+    <div id="leaveHistoryList"></div>
+  </div>
+
+  <div class="page" id="page-approval">
+    <div class="section-label">ការស្នើសុំរង់ចាំការអនុម័ត</div>
+    <div class="card">
+      <div class="form-row">
+        <select class="form-control" id="apprFilterStatus" onchange="renderApprovalsUI()">
+          <option value="pending">រង់ចាំ</option>
+          <option value="approved">អនុម័ត</option>
+          <option value="rejected">បដិសេធ</option>
+          <option value="">ទាំងអស់</option>
+        </select>
+        <select class="form-control" id="apprFilterBranch" onchange="renderApprovalsUI()">
+          <option value="">សាខាទាំងអស់</option>
+        </select>
+      </div>
+    </div>
+    <div id="approvalList"></div>
+  </div>
+
+  <div class="page" id="page-employees">
+    <div class="section-label">គ្រប់គ្រងបុគ្គលិក</div>
+    <div class="search-bar">
+      <span>🔍</span>
+      <input type="text" id="empSearch" placeholder="ស្វែងរកឈ្មោះ, Staff ID..." oninput="filterEmployees()">
+    </div>
+    <div class="btn-group" style="margin-bottom:12px">
+      <button class="btn btn-primary btn-sm" onclick="openAddEmployee()">➕ បន្ថែម</button>
+      <button class="btn btn-outline btn-sm" onclick="clearEmpSearch()">🗑 Clear</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Staff ID</th>
+            <th>ឈ្មោះ</th>
+            <th>Telegram</th>
+            <th>សាខា</th>
+            <th>តួនាទី</th>
+            <th>សកម្មភាព</th>
+          </tr>
+        </thead>
+        <tbody id="empTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="page" id="page-branches">
+    <div class="section-label">គ្រប់គ្រងសាខា & ទីតាំង GPS</div>
+    <button class="btn btn-primary btn-sm" style="margin-bottom:12px" onclick="openAddBranch()">➕ បន្ថែមសាខា</button>
+    <div id="branchList"></div>
+  </div>
+
+  <div class="page" id="page-reports">
+    <div class="section-label">របាយការណ៍</div>
+    <div class="card">
+      <div class="form-row">
+        <div class="form-group" style="margin:0">
+          <label class="form-label">ខែ</label>
+          <input type="month" class="form-control" id="reportMonth">
+        </div>
+        <div class="form-group" style="margin:0">
+          <label class="form-label">សាខា</label>
+          <select class="form-control" id="reportBranch">
+            <option value="">ទាំងអស់</option>
+          </select>
+        </div>
+      </div>
+      <div class="mt-2 btn-group">
+        <button class="btn btn-primary btn-sm" onclick="generateReport()">📊 បង្កើត</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">📊</span> ទិដ្ឋភាពរួម (ស្ថិតិបច្ចុប្បន្ន)</div>
+      <div id="reportStats"></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-payroll">
+    <div class="section-label">គ្រប់គ្រងប្រាក់ខែ</div>
+    <div class="card">
+      <div class="form-row">
+        <div class="form-group" style="margin:0">
+          <label class="form-label">ខែ/ឆ្នាំ</label>
+          <input type="month" class="form-control" id="payMonth">
+        </div>
+        <div class="form-group" style="margin:0">
+          <label class="form-label">សាខា</label>
+          <select class="form-control" id="payBranch">
+            <option value="">ទាំងអស់</option>
+          </select>
+        </div>
+      </div>
+      <div class="mt-2 btn-group">
+        <button class="btn btn-primary btn-sm" onclick="calculatePayroll()">💰 គណនា</button>
+      </div>
+    </div>
+    <div id="payrollTable"></div>
+  </div>
+
+  <div class="page" id="page-settings">
+    <div class="section-label">ការកំណត់ប្រព័ន្ធ (Google Sheet Mode)</div>
+    <div class="card">
+      <p style="font-size:12px; color:var(--text2); line-height:1.6">
+        ℹ️ ទិន្នន័យទាំងអស់ត្រូវបានគ្រប់គ្រង និងរក្សាទុកដោយស្វ័យប្រវត្តទៅលើសេវា Cloud របស់ Google Sheets ផ្លូវការ។ រាល់ការកែប្រែនឹងត្រូវពិនិត្យដោយផ្ទាល់តាមឋានានុក្រមប្រព័ន្ធ។
+      </p>
+    </div>
+  </div>
+
+  <div class="page" id="page-profile">
+    <div class="profile-banner">
+      <div style="font-size:13px;font-weight:700;color:rgba(255,255,255,.8)">ព័ត៌មានគណនី</div>
+      <div style="font-size:11px;color:rgba(255,255,255,.6);margin-top:2px" id="profileTodayDate">--</div>
+    </div>
+    <div class="card" style="border-radius:0 0 var(--radius) var(--radius);padding-top:0;margin-top:0;margin-bottom:12px">
+      <div class="profile-avatar-wrap">
+        <div class="profile-big-avatar" id="profileAvatar">A</div>
+      </div>
+      <div style="padding:10px 4px">
+        <div style="font-size:17px;font-weight:700" id="profileName">--</div>
+        <div style="font-size:12px;color:var(--accent);margin-top:2px" id="profileRole">--</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">
+        <div style="background:var(--surface2);border-radius:10px;padding:10px">
+          <div class="text-xs text-muted">Staff ID</div>
+          <div class="text-sm fw-700 font-mono" id="profileStaffId">--</div>
+        </div>
+        <div style="background:var(--surface2);border-radius:10px;padding:10px">
+          <div class="text-xs text-muted">Telegram</div>
+          <div class="text-sm fw-700 font-mono" id="profileTelegram">--</div>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-outline btn-block" onclick="showPage('dashboard')">← ត្រឡប់ទៅផ្ទះ</button>
+  </div>
+
+</div>
+
+<div class="modal-overlay" id="modalEmployee">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="empModalTitle">➕ បន្ថែមបុគ្គលិក</div>
+    <div class="form-group">
+      <label class="form-label">Staff ID *</label>
+      <input type="text" class="form-control" id="empStaffId" placeholder="EMP001">
+    </div>
+    <div class="form-group">
+      <label class="form-label">ឈ្មោះខ្មែរ *</label>
+      <input type="text" class="form-control" id="empNameKh" placeholder="ឈ្មោះ">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Name (English) *</label>
+      <input type="text" class="form-control" id="empNameEn" placeholder="Full Name">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Telegram Handle/ID *</label>
+      <input type="text" class="form-control" id="empTgId" placeholder="@username">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">តួនាទី *</label>
+        <select class="form-control" id="empRole">
+          <option value="staff">Staff</option>
+          <option value="chief">Chief</option>
+          <option value="branch_manager">Branch Manager</option>
+          <option value="hr">HR Manager</option>
+          <option value="super_admin">Super Admin</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">សាខា *</label>
+        <select class="form-control" id="empBranch"></select>
+      </div>
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-primary" onclick="saveEmployeeApi()">💾 រក្សាទុក</button>
+      <button class="btn btn-outline" onclick="closeModal('modalEmployee')">✖ បោះបង់</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalBranch">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">🏢 បន្ថែម / កែប្រែសាខា</div>
+    <div class="form-group">
+      <label class="form-label">ឈ្មោះសាខា *</label>
+      <input type="text" class="form-control" id="branchName" placeholder="ឈ្មោះសាខា">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Branch Code *</label>
+      <input type="text" class="form-control" id="branchCode" placeholder="HQ / PP01...">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Latitude *</label>
+        <input type="number" step="any" class="form-control" id="branchLat" placeholder="11.5625">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Longitude *</label>
+        <input type="number" step="any" class="form-control" id="branchLng" placeholder="104.9160">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">ចន្លោះ GPS អនុញ្ញាត (មែត្រ)</label>
+      <input type="number" class="form-control" id="branchRadius" value="100">
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-primary" onclick="saveBranchApi()">💾 រក្សាទុក</button>
+      <button class="btn btn-outline" onclick="closeModal('modalBranch')">✖ បោះបង់</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+//  PRODUCTION APP CONFIGURATION (GAS INTEGRATION)
+// ═══════════════════════════════════════════
+// ⚠️ ដាក់ Web App URL ដែលទទួលបានពី Google Apps Script នៅទីនេះ
+const GAS_API_URL = "https://script.google.com/macros/s/AKfycbw_zt7GikwLJknPqvkaolvfEx6MyBIJuR-gLKe5tM41a8pD4ystzz6tB90tCTIVXUQ/exec"; 
+
+// រក្សាទុក State សរុបរបស់កម្មវិធីដែលទាញចេញពី Cloud Spreadsheet
+let APP_STATE = {
+  employees: [],
+  branches: [],
+  attendance: [],
+  leaves: [],
+  currentUser: { id: "e1", staffId: "EMP001", nameKh: "អ្នកគ្រប់គ្រង", tgId: "@admin", role: "super_admin", branchId: "b1" }
+};
+
+let gpsPos = null;
+let selectedLeaveType = 'annual';
+
+// ── TELEGRAM USER CONTEXT INTEGRATION ──
+function initTelegramContext() {
+  if (window.Telegram && window.Telegram.WebApp) {
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+    
+    const tgUser = tg.initDataUnsafe?.user;
+    if (tgUser && tgUser.username) {
+      APP_STATE.currentUser.tgId = "@" + tgUser.username;
+      APP_STATE.currentUser.nameKh = (tgUser.first_name + " " + (tgUser.last_name || "")).trim();
+    }
+  }
+}
+
+// ── SYNC DATA WITH GOOGLE SHEET SERVER ──
+async function syncWithServer(actionType, extraData = {}) {
+  if (GAS_API_URL.includes("YOUR_DEPLOYED_GAS_ID")) {
+    console.warn("GAS_API_URL មិនទាន់ត្រូវបានកំណត់ជាផ្លូវការទេ។ ប្រព័ន្ធដំណើរការលើ Memory Local លក្ខណៈបណ្តោះអាសន្ន។");
+    return { success: true, message: "Demo Mode" };
+  }
+
+  try {
+    const payload = {
+      action: actionType,
+      clientTelegramId: APP_STATE.currentUser.tgId,
+      ...extraData
+    };
+
+    const response = await fetch(GAS_API_URL, {
+      method: "POST",
+      mode: "cors",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify(payload)
+    });
+    
+    const result = await response.json();
+    if (result.success && result.state) {
+      APP_STATE.employees = result.state.employees || [];
+      APP_STATE.branches = result.state.branches || [];
+      APP_STATE.attendance = result.state.attendance || [];
+      APP_STATE.leaves = result.state.leaves || [];
+      
+      // ស្វែងរក Profile ពិតប្រាកដរបស់គណនីបច្ចុប្បន្នលើ Server Sheet
+      const serverUser = APP_STATE.employees.find(e => e.tgId === APP_STATE.currentUser.tgId);
+      if (serverUser) {
+        APP_STATE.currentUser = serverUser;
+      }
+    }
+    return result;
+  } catch (error) {
+    console.error("API Error:", error);
+    toast("❌ បរាជ័យក្នុងការតភ្ជាប់ទៅកាន់ Server", "error");
+    return { success: false, message: error.toString() };
+  }
+}
+
+// ═══════════════════════════════════════════
+//  NAVIGATION & UI FLOW MANAGEMENT
+// ═══════════════════════════════════════════
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  
+  const el = document.getElementById('page-'+page);
+  if (el) el.classList.add('active');
+  const tab = document.querySelector(`[data-page="${page}"]`);
+  if (tab) tab.classList.add('active');
+  
+  if (page === 'attendance') renderAttendanceUI();
+  if (page === 'employees') renderEmployeesUI();
+  if (page === 'branches') renderBranchesUI();
+  if (page === 'approval') renderApprovalsUI();
+  if (page === 'leave') renderLeaveHistoryUI();
+  if (page === 'dashboard') loadDashboard();
+  if (page === 'reports') generateReport();
+  if (page === 'payroll') calculatePayroll();
+}
+
+function updateUIForRole() {
+  const user = APP_STATE.currentUser;
+  
+  document.getElementById('headerAvatar').textContent = (user.nameEn || user.nameKh || 'A')[0].toUpperCase();
+  document.getElementById('headerName').textContent = user.nameKh;
+  document.getElementById('headerRole').textContent = user.role.toUpperCase();
+  
+  document.getElementById('profileAvatar').textContent = (user.nameEn || user.nameKh || 'A')[0].toUpperCase();
+  document.getElementById('profileName').textContent = user.nameKh;
+  document.getElementById('profileRole').textContent = user.role;
+  document.getElementById('profileStaffId').textContent = user.staffId;
+  document.getElementById('profileTelegram').textContent = user.tgId;
+
+  document.getElementById('activeRoleIndicator').textContent = "គណនីរត់ការ៖ " + user.role.toUpperCase();
+
+  const isAdmin = ['super_admin', 'hr'].includes(user.role);
+  const isMgr = ['super_admin', 'hr', 'branch_manager', 'chief'].includes(user.role);
+  
+  document.getElementById('tabEmployees').style.display = isAdmin ? '' : 'none';
+  document.getElementById('tabBranches').style.display = isAdmin ? '' : 'none';
+  document.getElementById('tabPayroll').style.display = isAdmin ? '' : 'none';
+  document.getElementById('tabSettings').style.display = isAdmin ? '' : 'none';
+  document.getElementById('tabReports').style.display = isMgr ? '' : 'none';
+  document.getElementById('tabApproval').style.display = isMgr ? '' : 'none';
+}
+
+// ── CLOCK MANAGEMENT ──
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clockDisplay').textContent = now.toLocaleTimeString('km-KH');
+  const opts = { weekday:'long', year:'numeric', month:'long', day:'numeric' };
+  const d = now.toLocaleDateString('km-KH', opts);
+  const dateDisplay = document.getElementById('dateDisplay');
+  if (dateDisplay) dateDisplay.textContent = d;
+  document.getElementById('profileTodayDate').textContent = d;
+}
+setInterval(updateClock, 1000);
+
+// ═══════════════════════════════════════════
+//  GPS LOCATION ENGINE
+// ═══════════════════════════════════════════
+function getDistance(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const dLat = (lat2-lat1)*Math.PI/180;
+  const dLon = (lon2-lon1)*Math.PI/180;
+  const a = Math.sin(dLat/2)*Math.sin(dLat/2) +
+    Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*
+    Math.sin(dLon/2)*Math.sin(dLon/2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function refreshGPS() {
+  document.getElementById('gpsStatus').textContent = '🔄 កំពុងស្វែងរក...';
+  if (!navigator.geolocation) {
+    document.getElementById('gpsStatus').textContent = '❌ ទូរស័ព្ទមិនគាំទ្រ GPS';
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(pos => {
+    gpsPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+    onGPSSuccess();
+  }, (err) => {
+    document.getElementById('gpsStatus').textContent = '⚠️ មិនអាចទាញទីតាំងបានទេ';
+  }, { enableHighAccuracy: true, timeout: 10000 });
+}
+
+function onGPSSuccess() {
+  document.getElementById('gpsStatus').textContent = '✅ GPS រកឃើញរួចរាល់';
+  document.getElementById('gpsCoords').textContent = `${gpsPos.lat.toFixed(5)}, ${gpsPos.lng.toFixed(5)}`;
+  
+  const user = APP_STATE.currentUser;
+  const myBranch = APP_STATE.branches.find(b => b.id === user.branchId) || APP_STATE.branches[0];
+  
+  if (myBranch) {
+    document.getElementById('locationValidation').style.display = 'flex';
+    document.getElementById('nearestBranch').textContent = myBranch.name;
+    document.getElementById('nearestCoords').textContent = `${myBranch.lat}, ${myBranch.lng}`;
+    
+    const dist = Math.round(getDistance(gpsPos.lat, gpsPos.lng, myBranch.lat, myBranch.lng));
+    const allowedRadius = myBranch.radius || 100;
+    const inRange = dist <= allowedRadius;
+    
+    document.getElementById('distanceVal').textContent = dist + 'm';
+    document.getElementById('distanceVal').style.color = inRange ? 'var(--green)' : 'var(--red)';
+    
+    // បើកដំណើរការប៊ូតុងស្កេនករណីស្ថិតក្នុងបរិវេណអនុញ្ញាត
+    document.getElementById('btnCheckIn').disabled = false;
+    document.getElementById('btnCheckOut').disabled = false;
+  }
+}
+
+// ═══════════════════════════════════════════
+//  API LOGIC: OPERATIONS
+// ═══════════════════════════════════════════
+async function doCheckInOutApi(type) {
+  if (!gpsPos) {
+    toast("❌ សូមផ្ទៀងផ្ទាត់ទីតាំង GPS ជាមុនសិន", "error");
+    return;
+  }
+  toast("📡 កំពុងផ្ញើទិន្នន័យ...", "info");
+  const res = await syncWithServer(type, { lat: gpsPos.lat, lng: gpsPos.lng });
+  if (res.success) {
+    toast(res.message, "success");
+    loadDashboard();
+  } else {
+    toast(res.message, "error");
+  }
+}
+
+async function submitLeaveApi() {
+  const start = document.getElementById('leaveStart').value;
+  const end = document.getElementById('leaveEnd').value;
+  const reason = document.getElementById('leaveReason').value;
+  
+  if (!start || !end || !reason.trim()) { toast('សូមបំពេញព័ត៌មានឱ្យបានគ្រប់គ្រាន់!', 'error'); return; }
+  
+  // 🛠 FIXED: លុបបំបាត់បញ្ហា Timezone offset offset ថ្ងៃខែ
+  const d1 = new Date(start); d1.setHours(0,0,0,0);
+  const d2 = new Date(end); d2.setHours(0,0,0,0);
+  if (d1 > d2) { toast('ថ្ងៃចាប់ផ្ដើមមិនត្រឹមត្រូវ!', 'error'); return; }
+  
+  const days = Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1;
+  
+  toast("📡 កំពុងដាក់ពាក្យច្បាប់...", "info");
+  const res = await syncWithServer("submitLeave", {
+    type: selectedLeaveType,
+    startDate: start,
+    endDate: end,
+    days: days,
+    reason: reason
+  });
+  
+  if (res.success) {
+    toast("✅ ដាក់ពាក្យច្បាប់រួចរាល់", "success");
+    clearLeaveForm();
+    renderLeaveHistoryUI();
+  }
+}
+
+async function actionApprovalApi(id, status) {
+  toast("📡 កំពុងរក្សាទុកការសម្រេច...", "info");
+  const res = await syncWithServer("actionApproval", { leaveId: id, status: status });
+  if (res.success) {
+    toast("រក្សាទុករួចរាល់", "success");
+    renderApprovalsUI();
+  }
+}
+
+// ═══════════════════════════════════════════
+//  UI RENDERING ENGINES FROM APPLICATION STATE
+// ═══════════════════════════════════════════
+function loadDashboard() {
+  const todayStr = new Date().toISOString().split('T')[0];
+  const todayAtt = APP_STATE.attendance.filter(a => a.date === todayStr);
+  
+  let present = 0, absent = 0, late = 0, leave = 0;
+  todayAtt.forEach(a => {
+    if (a.status === 'present') present++;
+    if (a.status === 'absent') absent++;
+    if (a.status === 'late') late++;
+    if (a.status === 'leave') leave++;
+  });
+  
+  document.getElementById('dashPresent').textContent = present;
+  document.getElementById('dashAbsent').textContent = absent;
+  document.getElementById('dashLate').textContent = late;
+  document.getElementById('dashLeave').textContent = leave;
+  
+  // បង្ហាញវត្តមានថ្មីៗ
+  const recentContainer = document.getElementById('recentAttList');
+  if (!todayAtt.length) {
+    recentContainer.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">មិនទាន់មានទិន្នន័យថ្ងៃនេះ</div></div>';
+  } else {
+    recentContainer.innerHTML = todayAtt.slice(0, 5).map(a => {
+      const emp = APP_STATE.employees.find(e => e.id === a.empId) || {};
+      return `<div class="att-item">
+        <div class="att-avatar">${(emp.nameKh || '?')[0]}</div>
+        <div class="att-info">
+          <div class="att-name">${emp.nameKh}</div>
+          <div class="att-sub">${emp.staffId} · ចូល: ${a.checkIn || '--'}</div>
+        </div>
+        <span class="badge ${a.status==='present'?'badge-green':'badge-orange'}">${a.status}</span>
+      </div>`;
+    }).join('');
+  }
+  
+  // បង្ហាញប្រវត្តិស្កេនផ្ទាល់ខ្លួនថ្ងៃនេះ
+  const myToday = todayAtt.find(a => a.empId === APP_STATE.currentUser.id);
+  const historyToday = document.getElementById('scanHistoryToday');
+  const todayStatusText = document.getElementById('todayScanStatus');
+  
+  if (myToday) {
+    todayStatusText.innerHTML = `<span style="color:var(--green)">✅ ចូលធ្វើការ: ${myToday.checkIn || '--'}</span>` + 
+      (myToday.checkOut ? ` · <span style="color:var(--orange)">🚪 ចេញធ្វើការ: ${myToday.checkOut}</span>` : '');
+    
+    historyToday.innerHTML = `
+      <div class="att-item"><div class="att-info"><div class="att-name">ចូលធ្វើការ</div></div><div class="att-time">${myToday.checkIn || '--'}</div></div>
+      <div class="att-item"><div class="att-info"><div class="att-name">ចេញធ្វើការ</div></div><div class="att-time">${myToday.checkOut || '--'}</div></div>
+    `;
+  }
+}
+
+function renderAttendanceUI() {
+  const tbody = document.getElementById('attTableBody');
+  const dateFilter = document.getElementById('attFilterDate').value;
+  const branchFilter = document.getElementById('attFilterBranch').value;
+  
+  // 🛠 FIXED: តម្រងស្វែងរកគាំទ្រការបង្ហាញទិន្នន័យទាំងអស់ករណី Clear
+  let filtered = APP_STATE.attendance;
+  if (dateFilter) {
+    filtered = filtered.filter(a => a.date === dateFilter);
+  }
+  if (branchFilter) {
+    filtered = filtered.filter(a => a.branchId === branchFilter);
+  }
+  
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="empty-state">មិនមានទិន្នន័យវត្តមានទេ</td></tr>';
+    return;
+  }
+  
+  tbody.innerHTML = filtered.map(a => {
+    const emp = APP_STATE.employees.find(e => e.id === a.empId) || {};
+    const br = APP_STATE.branches.find(b => b.id === a.branchId) || {};
+    return `<tr>
+      <td><div style="font-weight:600">${emp.nameKh}</div><div style="font-size:10px;color:var(--text3)">${emp.staffId}</div></td>
+      <td>${br.name || '--'}</td>
+      <td class="font-mono" style="color:var(--green)">${a.checkIn || '--'}</td>
+      <td class="font-mono" style="color:var(--orange)">${a.checkOut || '--'}</td>
+      <td><span class="badge ${a.status==='present'?'badge-green':'badge-red'}">${a.status}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderLeaveHistoryUI() {
+  const container = document.getElementById('leaveHistoryList');
+  const myLeaves = ['super_admin','hr'].includes(APP_STATE.currentUser.role) ? 
+    APP_STATE.leaves : APP_STATE.leaves.filter(l => l.empId === APP_STATE.currentUser.id);
+    
+  if (!myLeaves.length) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">មិនទាន់មានប្រវត្តិច្បាប់ទេ</div></div>';
+    return;
+  }
+  
+  container.innerHTML = myLeaves.map(l => {
+    const emp = APP_STATE.employees.find(e => e.id === l.empId) || {};
+    return `<div class="approval-item">
+      <div class="appr-header">
+        <div>
+          <div class="appr-name">${emp.nameKh} · ${l.type}</div>
+          <div class="appr-meta">📅 ${l.startDate} ដល់ ${l.endDate} · <span class="num-hl">${l.days}</span> ថ្ងៃ</div>
+          <div class="appr-meta" style="color:var(--text3)">ហេតុផល៖ ${l.reason}</div>
+        </div>
+        <span class="badge ${l.status==='approved'?'badge-green':'badge-orange'}">${l.status}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderApprovalsUI() {
+  const container = document.getElementById('approvalList');
+  const pendingLeaves = APP_STATE.leaves.filter(l => l.status === 'pending');
+  
+  if (!pendingLeaves.length) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-icon">✅</div><div class="empty-text">គ្មានការស្នើសុំច្បាប់ដែលត្រូវអនុម័តទេ</div></div>';
+    return;
+  }
+  
+  container.innerHTML = pendingLeaves.map(l => {
+    const emp = APP_STATE.employees.find(e => e.id === l.empId) || {};
+    return `<div class="approval-item">
+      <div class="appr-header">
+        <div>
+          <div class="appr-name">${emp.nameKh} (ID: ${emp.staffId})</div>
+          <div class="appr-meta">📋 ប្រភេទច្បាប់៖ ${l.type} · រយៈពេល៖ <span class="num-hl">${l.days}</span> ថ្ងៃ</div>
+          <div class="appr-meta">📅 ${l.startDate} → ${l.endDate}</div>
+          <div class="appr-meta" style="color:var(--text3)">មូលហេតុ៖ ${l.reason}</div>
+        </div>
+      </div>
+      <div class="appr-actions">
+        <button class="btn btn-success btn-sm" onclick="actionApprovalApi('${l.id}','approved')">✔ អនុម័ត</button>
+        <button class="btn btn-danger btn-sm" onclick="actionApprovalApi('${l.id}','rejected')">✖ បដិសេធ</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderEmployeesUI() {
+  const tbody = document.getElementById('empTableBody');
+  tbody.innerHTML = APP_STATE.employees.map(e => {
+    const br = APP_STATE.branches.find(b => b.id === e.branchId) || {};
+    return `<tr>
+      <td class="font-mono">${e.staffId}</td>
+      <td><strong>${e.nameKh}</strong><div style="font-size:10px;color:var(--text3)">${e.nameEn || ''}</div></td>
+      <td>${e.tgId}</td>
+      <td>${br.name || '--'}</td>
+      <td><span class="badge badge-blue">${e.role}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderBranchesUI() {
+  const container = document.getElementById('branchList');
+  container.innerHTML = APP_STATE.branches.map(b => `
+    <div class="card">
+      <div class="flex-between">
+        <strong>${b.name} (${b.code})</strong>
+        <span class="num-hl">កាំ៖ ${b.radius}ម៉ែត្រ</span>
+      </div>
+      <div class="font-mono text-xs text-muted mt-2">ទីតាំង៖ ${b.lat}, ${b.lng}</div>
+    </div>
+  `).join('');
+}
+
+// ── UTILITIES & CONTROLS ──
+function selectLeaveType(el, type) {
+  document.querySelectorAll('.leave-type-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedLeaveType = type;
+}
+
+function clearLeaveForm() {
+  document.getElementById('leaveStart').value = '';
+  document.getElementById('leaveEnd').value = '';
+  document.getElementById('leaveReason').value = '';
+}
+
+function clearAttFilter() {
+  document.getElementById('attFilterDate').value = '';
+  document.getElementById('attFilterBranch').value = '';
+  renderAttendanceUI();
+}
+
+function clearEmpSearch() {
+  document.getElementById('empSearch').value = '';
+  renderEmployeesUI();
+}
+
+// ── EXPORT ENGINE (REAL CLIENT-SIDE GENERATION) ──
+function exportAttendance() {
+  if (!APP_STATE.attendance.length) {
+    toast('មិនមានទិន្នន័យសម្រាប់ Export ទេ', 'error');
+    return;
+  }
+  let csvContent = "\uFEFF"; 
+  csvContent += "Staff ID,ឈ្មោះបុគ្គលិក,កាលបរិច្ឆេទ,ម៉ោងចូល,ម៉ោងចេញ,ស្ថានភាព\n";
+  
+  APP_STATE.attendance.forEach(a => {
+    const emp = APP_STATE.employees.find(e => e.id === a.empId) || {};
+    csvContent += `"${emp.staffId}","${emp.nameKh}","${a.date}","${a.checkIn}","${a.checkOut}","${a.status}"\n`;
+  });
+  
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.setAttribute("href", url);
+  link.setAttribute("download", `Attendance_${new Date().toISOString().split('T')[0]}.csv`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  toast('📥 ទាញយកឯកសារ CSV រួចរាល់', 'success');
+}
+
+function generateReport() {
+  const total = APP_STATE.employees.length;
+  document.getElementById('reportStats').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+      <div style="background:var(--surface2);padding:12px;border-radius:10px;text-align:center">
+        <div class="num-hl" style="font-size:24px">${total}</div><div class="text-xs text-muted">បុគ្គលិកសរុប</div>
+      </div>
+      <div style="background:var(--surface2);padding:12px;border-radius:10px;text-align:center">
+        <div class="num-hl" style="font-size:24px">${APP_STATE.branches.length}</div><div class="text-xs text-muted">សាខាសរុប</div>
+      </div>
+    </div>`;
+}
+
+function calculatePayroll() {
+  document.getElementById('payrollTable').innerHTML = `
+    <div class="card"><p style="font-size:12px;color:var(--text2)">សូមទាញទិន្នន័យវត្តមានជាទម្រង់ Excel (CSV) ដើម្បីគណនាលើកម្មវិធីការិយាល័យផ្លូវការ។</p></div>`;
+}
+
+function openModal(id) { document.getElementById(id).classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+function toast(msg, type='info') {
+  const icons = { success:'✅', error:'❌', info:'ℹ️' };
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<span>${icons[type]||'ℹ️'}</span><span>${msg}</span>`;
+  document.getElementById('toastContainer').appendChild(t);
+  setTimeout(()=>t.remove(), 3000);
+}
+
+function openAddEmployee() { openModal('modalEmployee'); }
+function openAddBranch() { openModal('modalBranch'); }
+
+// ── INITIALIZATION ENTRYPOINT ──
+async function init() {
+  initTelegramContext();
+  updateClock();
+  
+  // កំណត់តម្លៃថ្ងៃខែបច្ចុប្បន្នលើទំព័រ Filter
+  document.getElementById('attFilterDate').value = new Date().toISOString().split('T')[0];
+  
+  toast("🔄 កំពុងទាញទិន្នន័យពី Cloud Sheet...", "info");
+  await syncWithServer("getData"); // ទាញយកទិន្នន័យដំបូងបង្អស់ពី Backend
+  
+  updateUIForRole();
+  loadDashboard();
+  refreshGPS();
+}
+
+init();
+</script>
+</body>
+</html>
