@@ -721,6 +721,7 @@
 // =====================================================================
 // CONFIGURATION
 // =====================================================================
+
 const CONFIG = {
   // Replace with your Google Apps Script URL after deployment
   API_URL: localStorage.getItem('https://script.google.com/macros/s/AKfycbwW_CJLCb78BK41PR7zwxCkjFwXv02J2CE6-sKELcGV9FWMtLzwtUq4MAlE1KJBX2E/exec') || '',
@@ -729,7 +730,6 @@ const CONFIG = {
   LATE_THRESHOLD: parseInt(localStorage.getItem('late_threshold') || '15'),
   SCAN_RADIUS_METERS: 50, // GPS radius in meters
 };
-
 // =====================================================================
 // STATE
 // =====================================================================
@@ -757,34 +757,47 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('leave-from').value = todayStr();
   document.getElementById('leave-to').value = todayStr();
 
-  // Init demo data if empty OR if staff have no passwords (stale localStorage)
-  if (state.staff.length === 0 || state.staff.some(s => !s.password)) initDemoData();
+  // Check saved session first (instant)
+  const saved = sessionStorage.getItem('current_user');
 
-  // Check Telegram WebApp
-  if (window.Telegram && window.Telegram.WebApp) {
-    window.Telegram.WebApp.ready();
-    window.Telegram.WebApp.expand();
-    state.isTelegramApp = true;
-    const tgUser = window.Telegram.WebApp.initDataUnsafe?.user;
-    if (tgUser) {
-      const found = state.staff.find(s =>
-        s.tgId === String(tgUser.id) ||
-        s.tgId === '@' + tgUser.username ||
-        s.tgId === tgUser.username
-      );
-      if (found) { loginUser(found); return; }
+  // Try to fetch fresh staff list from Google Sheet API
+  async function initApp() {
+    if (CONFIG.API_URL) {
+      await fetchStaffFromAPI(); // updates state.staff from Sheet
     }
+    // Fallback: use localStorage or demo data
+    if (state.staff.length === 0 || state.staff.some(s => !s.password)) {
+      initDemoData();
+    }
+
+    // Check Telegram WebApp auto-login
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+      state.isTelegramApp = true;
+      const tgUser = window.Telegram.WebApp.initDataUnsafe?.user;
+      if (tgUser) {
+        const found = state.staff.find(s =>
+          s.tgId === '@' + tgUser.username ||
+          s.tgId === tgUser.username ||
+          String(s.tgNumId) === String(tgUser.id)
+        );
+        if (found) { loginUser(found); return; }
+      }
+    }
+
+    // Restore saved session
+    if (saved) { loginUser(JSON.parse(saved)); return; }
+
+    // Show login screen
+    document.getElementById('loading-screen').style.opacity = '0';
+    setTimeout(() => {
+      document.getElementById('loading-screen').style.display = 'none';
+      document.getElementById('login-page').style.display = 'flex';
+    }, 400);
   }
 
-  // Check saved session
-  const saved = sessionStorage.getItem('current_user');
-  if (saved) { loginUser(JSON.parse(saved)); return; }
-
-  // Show login
-  setTimeout(() => {
-    document.getElementById('loading-screen').style.opacity = '0';
-    setTimeout(() => { document.getElementById('loading-screen').style.display = 'none'; document.getElementById('login-page').style.display = 'flex'; }, 400);
-  }, 1200);
+  initApp();
 });
 
 // =====================================================================
@@ -792,11 +805,12 @@ document.addEventListener('DOMContentLoaded', () => {
 // =====================================================================
 function initDemoData() {
   state.staff = [
-    { id:'EMP001', nameKm:'Nuth Pisey', nameEn:'Nuth Pisey', tgId:'@admin_demo', role:'Admin', branch:'HQ', managerId:'', salary:2000, password:'admin123', joinDate:'2020-01-01', color:'#0A3D62' },
-    { id:'EMP002', nameKm:'Sok Chanda', nameEn:'Sok Chanda', tgId:'@manager_demo', role:'BranchManager', branch:'HQ', managerId:'EMP001', salary:1200, password:'manager123', joinDate:'2021-03-15', color:'#1565A0' },
-    { id:'EMP003', nameKm:'Heng Sreydara', nameEn:'Heng Sreydara', tgId:'@chief_demo', role:'Chief', branch:'HQ', managerId:'EMP002', salary:900, password:'chief123', joinDate:'2022-06-01', color:'#2196F3' },
-    { id:'EMP004', nameKm:'Pich Samuth', nameEn:'Pich Samuth', tgId:'@staff_demo', role:'Staff', branch:'HQ', managerId:'EMP003', salary:500, password:'staff123', joinDate:'2023-01-10', color:'#00C9A7' },
-    { id:'EMP005', nameKm:'Dara Ratha', nameEn:'Dara Ratha', tgId:'@staff2', role:'Staff', branch:'BRH1', managerId:'EMP002', salary:450, password:'staff123', joinDate:'2023-04-05', color:'#F7A928' },
+    { id:'EMP001', nameKm:'Nuth Pisey', nameEn:'Nuth Pisey', tgId:'@admin_demo', tgNumId:'123456789', role:'Admin', branch:'HQ', managerId:'', salary:2000, password:'admin123', joinDate:'2020-01-01', color:'#0A3D62' },
+    { id:'EMP002', nameKm:'Sok Chanda', nameEn:'Sok Chanda', tgId:'@manager_hq', tgNumId:'987654321', role:'BranchManager', branch:'HQ', managerId:'EMP001', salary:1500, password:'manager123', joinDate:'2021-03-15', color:'#1565A0' },
+    { id:'EMP003', nameKm:'Heng Sreydara', nameEn:'Heng Sreydara', tgId:'@chief_hq', tgNumId:'111222333', role:'Chief', branch:'HQ', managerId:'EMP002', salary:1000, password:'chief123', joinDate:'2022-06-01', color:'#2196F3' },
+    { id:'EMP004', nameKm:'Pich Samuth', nameEn:'Pich Samuth', tgId:'@staff_hq1', tgNumId:'444555666', role:'Staff', branch:'HQ', managerId:'EMP003', salary:600, password:'staff123', joinDate:'2023-01-10', color:'#00C9A7' },
+    { id:'EMP005', nameKm:'Dara Ratha', nameEn:'Dara Ratha', tgId:'@staff_hq2', tgNumId:'777888999', role:'Staff', branch:'HQ', managerId:'EMP003', salary:550, password:'staff123', joinDate:'2023-04-05', color:'#F7A928' },
+    { id:'EMP012', nameKm:'ណារ ចន', nameEn:'Nar Chan', tgId:'@hr_manager', tgNumId:'667788990', role:'HRManager', branch:'HQ', managerId:'EMP001', salary:1800, password:'hr123', joinDate:'2020-03-10', color:'#8E44AD' },
   ];
   state.locations = [
     { id:'LOC001', name:'HQ Office', lat:11.5696, lng:104.9209, radius:200, branch:'HQ' },
@@ -838,21 +852,28 @@ function doLogin() {
   if (!uid.startsWith('@') && isNaN(uid)) tgVariants.push('@' + uid);
   if (uid.startsWith('@')) tgVariants.push(uid.slice(1));
 
-  // Try match with password
+  // Try match with password — checks Staff ID, @username, and numeric Telegram ID
   let user = state.staff.find(s => {
-    const idMatch = s.id === uid || tgVariants.includes(s.tgId) || String(s.tgId) === uid;
+    const idMatch = s.id === uid
+      || tgVariants.includes(s.tgId)
+      || tgVariants.includes('@' + (s.tgId||'').replace('@',''))
+      || String(s.tgNumId) === uid
+      || String(s.tgId) === uid;
     const passMatch = pass && s.password && String(s.password) === pass;
     return idMatch && passMatch;
   });
 
-  // If no password provided, try Telegram-ID-only login (no password required for TG IDs)
+  // If no password provided, allow login by @username or numeric Telegram ID only
   if (!user && !pass) {
-    user = state.staff.find(s => tgVariants.includes(s.tgId) || String(s.tgId) === uid);
+    user = state.staff.find(s =>
+      tgVariants.includes(s.tgId) ||
+      String(s.tgNumId) === uid ||
+      String(s.tgId) === uid
+    );
     if (user) {
-      // Only allow no-password login via Telegram ID format
+      // Only allow no-password login via Telegram ID format (@ or numeric)
       if (!uid.startsWith('@') && isNaN(uid)) {
-        // Plain text that isn't a number — require password
-        user = null;
+        user = null; // Plain Staff ID always needs password
       }
     }
   }
@@ -871,33 +892,46 @@ function demoLogin(type) {
 }
 
 function telegramLogin() {
-  // If running inside Telegram WebApp, auto-login was already attempted at init.
-  // If already logged in via Telegram, do nothing extra.
+  // Inside Telegram WebApp — use real Telegram user data
   if (state.isTelegramApp) {
     const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
     if (tgUser) {
       const found = state.staff.find(s =>
-        s.tgId === String(tgUser.id) ||
         s.tgId === '@' + tgUser.username ||
-        s.tgId === tgUser.username
+        s.tgId === tgUser.username ||
+        String(s.tgNumId) === String(tgUser.id)
       );
       if (found) { loginUser(found); return; }
-      showToast('Telegram ID របស់អ្នកមិនទាន់ចុះឈ្មោះ! សូមទាក់ទង Admin.', 'error');
+      // Not found in current staff list — try refreshing from API
+      fetchStaffFromAPI().then(ok => {
+        if (ok) {
+          const found2 = state.staff.find(s =>
+            s.tgId === '@' + tgUser.username ||
+            s.tgId === tgUser.username ||
+            String(s.tgNumId) === String(tgUser.id)
+          );
+          if (found2) { loginUser(found2); return; }
+        }
+        showToast('Telegram ID របស់អ្នកមិនទាន់ចុះឈ្មោះ! សូមទាក់ទង Admin.', 'error');
+      });
     } else {
       showToast('មិនអាចទទួល Telegram User Info បាន', 'error');
     }
     return;
   }
-  // Outside Telegram: allow login by typing @username or numeric Telegram ID in the field
+  // Outside Telegram: match by @username or numeric Telegram ID typed in the field
   const uid = document.getElementById('login-id').value.trim();
   if (!uid) {
-    showToast('សូមបញ្ចូល Telegram ID (@username ឬ លេខ ID) ក្នុងប្រអប់ខាងលើ', 'warning');
+    showToast('សូមបញ្ចូល Telegram @username ឬ លេខ ID ក្នុងប្រអប់ខាងលើ', 'warning');
     return;
   }
   const tgVariants = [uid];
-  if (!uid.startsWith('@') && isNaN(uid)) tgVariants.push('@' + uid);
+  if (!uid.startsWith('@')) tgVariants.push('@' + uid);
   if (uid.startsWith('@')) tgVariants.push(uid.slice(1));
-  const found = state.staff.find(s => tgVariants.includes(s.tgId) || String(s.tgId) === uid);
+  const found = state.staff.find(s =>
+    tgVariants.some(v => v === s.tgId || v === (s.tgId||'').replace('@','')) ||
+    String(s.tgNumId) === uid
+  );
   if (found) {
     loginUser(found);
   } else {
@@ -1544,6 +1578,39 @@ async function apiRequest(endpoint, data) {
     });
     return res;
   } catch (e) { console.warn('API error:', e); return null; }
+}
+
+// Fetch staff list from Google Sheet and normalize field names
+// Sheet columns: ID, NameKm, NameEn, TelegramID, TelegramUsername, Role, Branch, ManagerID, Salary, Password, JoinDate, Color, Status
+async function fetchStaffFromAPI() {
+  if (!CONFIG.API_URL) return false;
+  try {
+    const url = CONFIG.API_URL + '?sheet=Staff';
+    const res = await fetch(url);
+    const json = await res.json();
+    if (json.status === 'ok' && Array.isArray(json.data) && json.data.length > 0) {
+      // Map Sheet column names → app field names
+      state.staff = json.data
+        .filter(r => r.Status !== 'inactive')
+        .map(r => ({
+          id:        r.ID,
+          nameKm:    r.NameKm,
+          nameEn:    r.NameEn,
+          tgId:      r.TelegramUsername || '',   // @username
+          tgNumId:   String(r.TelegramID || ''), // numeric ID from Telegram
+          role:      r.Role,
+          branch:    r.Branch,
+          managerId: r.ManagerID,
+          salary:    r.Salary,
+          password:  r.Password,
+          joinDate:  r.JoinDate,
+          color:     r.Color || '#0A3D62',
+        }));
+      saveAll();
+      return true;
+    }
+  } catch (e) { console.warn('fetchStaffFromAPI error:', e); }
+  return false;
 }
 
 function notifyApprovers(leave, chain) {
