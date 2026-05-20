@@ -733,7 +733,7 @@
 
 const CONFIG = {
   // Replace with your Google Apps Script URL after deployment
-  API_URL: localStorage.getItem('https://script.google.com/macros/s/AKfycbwW_CJLCb78BK41PR7zwxCkjFwXv02J2CE6-sKELcGV9FWMtLzwtUq4MAlE1KJBX2E/exec') || '',
+  API_URL: localStorage.getItem('gas_api_url') || 'https://script.google.com/macros/s/AKfycbwW_CJLCb78BK41PR7zwxCkjFwXv02J2CE6-sKELcGV9FWMtLzwtUq4MAlE1KJBX2E/exec',
   WORK_START: localStorage.getItem('work_start') || '07:30',
   WORK_END: localStorage.getItem('work_end') || '17:00',
   LATE_THRESHOLD: parseInt(localStorage.getItem('late_threshold') || '15'),
@@ -774,8 +774,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (CONFIG.API_URL) {
       await fetchStaffFromAPI(); // updates state.staff from Sheet
     }
-    // Fallback: use localStorage or demo data
-    if (state.staff.length === 0 || state.staff.some(s => !s.password)) {
+    // Fallback: only use demo data if API fetch returned nothing
+    if (state.staff.length === 0) {
       initDemoData();
     }
 
@@ -800,8 +800,14 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // Restore saved session
-    if (saved) { loginUser(JSON.parse(saved)); return; }
+    // Restore saved session — but refresh user object from fresh staff list
+    if (saved) {
+      const savedUser = JSON.parse(saved);
+      // Try to find updated user from freshly-fetched staff list
+      const freshUser = state.staff.find(s => s.id === savedUser.id);
+      loginUser(freshUser || savedUser);
+      return;
+    }
 
     // Show login screen
     document.getElementById('loading-screen').style.opacity = '0';
@@ -869,7 +875,8 @@ function doLogin() {
   // Try match with password — checks Staff ID, @username, and numeric Telegram ID
   let user = state.staff.find(s => {
     const sPass = String(s.password || '').trim();
-    const idMatch = s.id.toUpperCase() === uid.toUpperCase()
+    const sId   = String(s.id || '').trim();
+    const idMatch = sId.toUpperCase() === uid.toUpperCase()
       || tgVariants.some(v => v.toLowerCase() === (s.tgId||'').toLowerCase())
       || String(s.tgNumId).trim() === uid;
     const passMatch = pass && sPass && sPass === pass;
@@ -1705,8 +1712,9 @@ async function fetchStaffFromAPI() {
             managerId: r.ManagerID || '',
             salary:    parseFloat(r.Salary) || 0,
             password:  String(r.Password || '').trim(),
-            joinDate:  r.JoinDate || '',
-            color:     r.Color || '#0A3D62',
+            // JoinDate from GAS can be full date string — convert to YYYY-MM-DD
+            joinDate:  r.JoinDate ? new Date(r.JoinDate).toISOString().slice(0,10) : '',
+            color:     String(r.Color || '#0A3D62').trim(),
           };
         });
       saveAll();
