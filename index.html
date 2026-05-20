@@ -270,7 +270,8 @@
     <button class="tg-login-btn" onclick="telegramLogin()">
       <span>✈️</span> ចូលតាម Telegram
     </button>
-    <div style="text-align:center;margin-top:14px;">
+    <div id="demo-login-btns" style="text-align:center;margin-top:14px;display:none">
+      <div style="font-size:11px;color:var(--text3);margin-bottom:8px;font-family:var(--font-en)">Demo Mode</div>
       <button class="btn btn-sm btn-outline" onclick="demoLogin('admin')">Demo: Admin</button>
       <button class="btn btn-sm btn-outline" onclick="demoLogin('manager')">Demo: Manager</button>
       <button class="btn btn-sm btn-outline" onclick="demoLogin('staff')">Demo: Staff</button>
@@ -363,7 +364,7 @@
       <div class="scan-time" id="clock">00:00:00</div>
       <div class="scan-date" id="clock-date">ថ្ងៃ...</div>
       <div class="scan-btn-wrap">
-        <button class="scan-btn" onclick="doScan('in')" id="scan-in-btn">📍 ស្កេនចូល</button>
+        <button class="scan-btn" onclick="onScanBtnClick()" id="scan-in-btn">📍 ស្កេនចូល</button>
       </div>
       <div class="scan-status" id="scan-status-msg">ចុចប៊ូតុងដើម្បីស្កេនវត្តមាន</div>
       <div class="gps-info" id="gps-info">📡 រង់ចាំទីតាំង GPS...</div>
@@ -777,6 +778,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // Fallback: only use demo data if API fetch returned nothing
     if (state.staff.length === 0) {
       initDemoData();
+      // Show demo buttons only when using demo data
+      const demoDiv = document.getElementById('demo-login-btns');
+      if (demoDiv) demoDiv.style.display = 'block';
+    } else {
+      // Real API data loaded — hide demo login buttons
+      const demoDiv = document.getElementById('demo-login-btns');
+      if (demoDiv) demoDiv.style.display = 'none';
     }
 
     // Check Telegram WebApp auto-login
@@ -970,6 +978,7 @@ function loginUser(user) {
   startClock();
   getGPS();
   loadDashboard();
+  restoreScanState();
   loadAttendance();
   loadLeaves();
   loadStaffList();
@@ -1052,6 +1061,48 @@ function getGPS() {
 // =====================================================================
 // SCAN ATTENDANCE
 // =====================================================================
+// Track scan state explicitly — setAttribute('onclick') unreliable on iOS Safari
+let _scanState = 'in'; // 'in' or 'out'
+
+function updateScanBtn() {
+  const btn = document.getElementById('scan-in-btn');
+  if (btn) btn.textContent = _scanState === 'out' ? '📍 ស្កេនចេញ' : '📍 ស្កេនចូល';
+}
+
+// Single handler called by the button; delegates to doScan using _scanState
+function onScanBtnClick() {
+  doScan(_scanState);
+}
+
+// Restore scan button state when user logs in (in case they already scanned in today)
+function restoreScanState() {
+  const u = state.currentUser;
+  if (!u) return;
+  const today = todayStr();
+  const rec = state.attendance.find(a => a.staffId === u.id && a.date === today);
+  if (rec && rec.scanIn && !rec.scanOut) {
+    // Already scanned in but not out — show scan-out button
+    _scanState = 'out';
+    document.getElementById('scan-in-time').textContent = rec.scanIn;
+    document.getElementById('scan-in-badge').textContent = rec.scanIn > CONFIG.WORK_START ? '⏰ យឺត' : '✅ ទានពេល';
+    document.getElementById('scan-in-badge').className = 'badge ' + (rec.scanIn > CONFIG.WORK_START ? 'badge-warning' : 'badge-success');
+    document.getElementById('scan-status-msg').textContent = '✅ ស្កេនចូល: ' + rec.scanIn;
+  } else if (rec && rec.scanIn && rec.scanOut) {
+    // Already scanned both in and out
+    _scanState = 'in';
+    document.getElementById('scan-in-time').textContent = rec.scanIn;
+    document.getElementById('scan-out-time').textContent = rec.scanOut;
+    document.getElementById('scan-in-badge').textContent = rec.scanIn > CONFIG.WORK_START ? '⏰ យឺត' : '✅ ទានពេល';
+    document.getElementById('scan-in-badge').className = 'badge ' + (rec.scanIn > CONFIG.WORK_START ? 'badge-warning' : 'badge-success');
+    document.getElementById('scan-out-badge').textContent = '✅';
+    document.getElementById('scan-out-badge').className = 'badge badge-success';
+    document.getElementById('scan-status-msg').textContent = '🏠 ស្កេនចេញ: ' + rec.scanOut;
+  } else {
+    _scanState = 'in';
+  }
+  updateScanBtn();
+}
+
 function doScan(type) {
   if (!state.currentUser) return;
   const today = todayStr();
@@ -1059,11 +1110,24 @@ function doScan(type) {
   const timeStr = now.toTimeString().slice(0,5);
   const u = state.currentUser;
 
-  // GPS check
-  if (state.userGPS && state.locations.length > 0) {
-    const nearby = state.locations.find(loc => (!loc.branch || loc.branch === u.branch) && distMeters(state.userGPS.lat, state.userGPS.lng, loc.lat, loc.lng) <= loc.radius);
+  // GPS + Branch location check — block scan if location is wrong branch
+  if (state.locations.length > 0) {
+    if (!state.userGPS) {
+      showToast('⚠️ សូមរង់ចាំ GPS ទើបស្កេនបាន!', 'warning');
+      return;
+    }
+    // Only consider locations that belong to the user's own branch
+    const branchLocs = state.locations.filter(loc => !loc.branch || loc.branch === u.branch);
+    if (branchLocs.length === 0) {
+      showToast('⚠️ មិនមានទីតាំងកំណត់សម្រាប់សាខារបស់អ្នកទេ!', 'error');
+      return;
+    }
+    const nearby = branchLocs.find(loc =>
+      distMeters(state.userGPS.lat, state.userGPS.lng, loc.lat, loc.lng) <= (loc.radius || CONFIG.SCAN_RADIUS_METERS)
+    );
     if (!nearby) {
-      showToast('⚠️ អ្នកមិននៅក្នុងតំបន់ដែលអនុញ្ញាត!', 'error'); return;
+      showToast('🚫 មិនអនុញ្ញាត! ទីតាំងស្កេនមិនត្រូវនឹងសាខារបស់អ្នក!', 'error');
+      return;
     }
   }
 
@@ -1073,10 +1137,11 @@ function doScan(type) {
     rec = { id: 'AT' + Date.now(), staffId: u.id, date: today, scanIn: timeStr, scanOut: '', lat: state.userGPS?.lat, lng: state.userGPS?.lng, branch: u.branch };
     state.attendance.push(rec);
     document.getElementById('scan-in-time').textContent = timeStr;
-    document.getElementById('scan-in-badge').textContent = timeStr > CONFIG.WORK_START ? '⏰ យឺត' : '✅ ទันពេល';
+    document.getElementById('scan-in-badge').textContent = timeStr > CONFIG.WORK_START ? '⏰ យឺត' : '✅ ទានពេល';
     document.getElementById('scan-in-badge').className = 'badge ' + (timeStr > CONFIG.WORK_START ? 'badge-warning' : 'badge-success');
-    document.getElementById('scan-in-btn').textContent = '📍 ស្កេនចេញ';
-    document.getElementById('scan-in-btn').setAttribute('onclick', "doScan('out')");
+    // Use _scanState instead of setAttribute (fixes iOS Safari scan-out issue)
+    _scanState = 'out';
+    updateScanBtn();
     showToast('✅ ស្កេនចូលបានជោគជ័យ ' + timeStr, 'success');
     document.getElementById('scan-status-msg').textContent = '✅ ស្កេនចូល: ' + timeStr;
   } else {
@@ -1086,6 +1151,8 @@ function doScan(type) {
     document.getElementById('scan-out-time').textContent = timeStr;
     document.getElementById('scan-out-badge').textContent = '✅';
     document.getElementById('scan-out-badge').className = 'badge badge-success';
+    _scanState = 'in';
+    updateScanBtn();
     showToast('🏠 ស្កេនចេញបានជោគជ័យ ' + timeStr, 'success');
     document.getElementById('scan-status-msg').textContent = '🏠 ស្កេនចេញ: ' + timeStr;
   }
