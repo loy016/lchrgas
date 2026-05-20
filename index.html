@@ -723,11 +723,11 @@
 // =====================================================================
 const CONFIG = {
   // Replace with your Google Apps Script URL after deployment
-  API_URL: localStorage.getItem('gas_api_url') || '',
-  WORK_START: localStorage.getItem('work_start') || '08:00',
+  API_URL: localStorage.getItem('https://script.google.com/macros/s/AKfycbwW_CJLCb78BK41PR7zwxCkjFwXv02J2CE6-sKELcGV9FWMtLzwtUq4MAlE1KJBX2E/exec') || '',
+  WORK_START: localStorage.getItem('work_start') || '07:30',
   WORK_END: localStorage.getItem('work_end') || '17:00',
   LATE_THRESHOLD: parseInt(localStorage.getItem('late_threshold') || '15'),
-  SCAN_RADIUS_METERS: 200, // GPS radius in meters
+  SCAN_RADIUS_METERS: 50, // GPS radius in meters
 };
 
 // =====================================================================
@@ -883,6 +883,7 @@ function setupNavForRole(role) {
   document.getElementById('nav-attendance').style.display = isChief ? 'flex' : 'none';
   document.getElementById('nav-staff').style.display = isManager ? 'flex' : 'none';
   document.getElementById('nav-reports').style.display = isManager ? 'flex' : 'none';
+  document.getElementById('nav-settings').style.display = isAdmin ? 'flex' : 'none';
   document.getElementById('approve-tab-btn').style.display = isChief ? 'block' : 'none';
 }
 
@@ -890,6 +891,15 @@ function setupNavForRole(role) {
 // NAVIGATION
 // =====================================================================
 function showPage(page) {
+  // Block settings page for non-Admin roles
+  if (page === 'settings') {
+    const role = state.currentUser?.role;
+    const isAdmin = ['Admin', 'HRManager'].includes(role);
+    if (!isAdmin) {
+      showToast('អ្នកមិនមានសិទ្ធិចូលទំព័រនេះទេ!', 'error');
+      return;
+    }
+  }
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('page-' + page)?.classList.add('active');
@@ -1516,164 +1526,6 @@ function openModal(id) { document.getElementById(id).classList.add('open'); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 </script>
 
-<!--
-================================================================================
-GOOGLE APPS SCRIPT BACKEND CODE
-================================================================================
-Create a new Google Apps Script project at https://script.google.com
-and paste the following code into Code.gs, then deploy as Web App.
 
-Set execution as "Me" and access as "Anyone".
-Copy the deployment URL and paste it into Settings > API URL in the app.
-
---- Code.gs ---
-
-const SS_ID = 'YOUR_GOOGLE_SHEET_ID'; // Replace with your Spreadsheet ID
-const SHEET_NAMES = {
-  staff: 'Staff',
-  attendance: 'Attendance',
-  leaves: 'Leaves',
-  locations: 'Locations',
-  settings: 'Settings'
-};
-
-function doPost(e) {
-  try {
-    const data = JSON.parse(e.postData.contents);
-    let result;
-    switch(data.endpoint) {
-      case 'attendance': result = handleAttendance(data); break;
-      case 'leave': result = handleLeave(data); break;
-      case 'staff': result = handleStaff(data); break;
-      case 'report': result = handleReport(data); break;
-      case 'test': result = {status:'ok', message:'Connected!'}; break;
-      default: result = {error:'Unknown endpoint'};
-    }
-    return ContentService.createTextOutput(JSON.stringify(result))
-      .setMimeType(ContentService.MimeType.JSON);
-  } catch(err) {
-    return ContentService.createTextOutput(JSON.stringify({error: err.message}))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-}
-
-function doGet(e) {
-  const action = e.parameter.action;
-  const sheet_name = e.parameter.sheet || 'Staff';
-  const ss = SpreadsheetApp.openById(SS_ID);
-  const sheet = ss.getSheetByName(sheet_name);
-  const data = sheet ? sheet.getDataRange().getValues() : [];
-  const headers = data[0] || [];
-  const rows = data.slice(1).map(row => {
-    const obj = {};
-    headers.forEach((h, i) => obj[h] = row[i]);
-    return obj;
-  });
-  return ContentService.createTextOutput(JSON.stringify(rows))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-function handleAttendance(data) {
-  const ss = SpreadsheetApp.openById(SS_ID);
-  let sheet = ss.getSheetByName(SHEET_NAMES.attendance);
-  if (!sheet) {
-    sheet = ss.insertSheet(SHEET_NAMES.attendance);
-    sheet.appendRow(['ID','StaffID','Date','ScanIn','ScanOut','Lat','Lng','Branch','CreatedAt']);
-  }
-  if (data.action === 'scan') {
-    const today = Utilities.formatDate(new Date(), 'Asia/Phnom_Penh', 'yyyy-MM-dd');
-    // Find existing row for today
-    const values = sheet.getDataRange().getValues();
-    let found = -1;
-    for (let i = 1; i < values.length; i++) {
-      if (values[i][1] == data.staffId && values[i][2] == data.date) { found = i+1; break; }
-    }
-    if (data.type === 'in' && found === -1) {
-      sheet.appendRow(['AT'+Date.now(), data.staffId, data.date, data.time, '', data.lat||'', data.lng||'', '', new Date()]);
-    } else if (data.type === 'out' && found > 0) {
-      sheet.getRange(found, 5).setValue(data.time); // ScanOut column
-    }
-    return {status:'ok'};
-  }
-  return {status:'error', message:'Unknown attendance action'};
-}
-
-function handleLeave(data) {
-  const ss = SpreadsheetApp.openById(SS_ID);
-  let sheet = ss.getSheetByName(SHEET_NAMES.leaves);
-  if (!sheet) {
-    sheet = ss.insertSheet(SHEET_NAMES.leaves);
-    sheet.appendRow(['ID','StaffID','Type','From','To','Days','Reason','Status','Approvers','CreatedAt']);
-  }
-  if (data.action === 'submit') {
-    const l = data.leave;
-    sheet.appendRow([l.id, l.staffId, l.type, l.from, l.to, l.days, l.reason, l.status, JSON.stringify(l.approvers), l.createdAt]);
-    // Notify via Telegram Bot (optional)
-    notifyTelegram(l);
-    return {status:'ok'};
-  }
-  if (data.action === 'process') {
-    const values = sheet.getDataRange().getValues();
-    for (let i = 1; i < values.length; i++) {
-      if (values[i][0] == data.leaveId) {
-        sheet.getRange(i+1, 8).setValue(data.decision);
-        break;
-      }
-    }
-    return {status:'ok'};
-  }
-  return {status:'error'};
-}
-
-function handleStaff(data) {
-  const ss = SpreadsheetApp.openById(SS_ID);
-  let sheet = ss.getSheetByName(SHEET_NAMES.staff);
-  if (!sheet) {
-    sheet = ss.insertSheet(SHEET_NAMES.staff);
-    sheet.appendRow(['ID','NameKm','NameEn','TelegramID','Role','Branch','ManagerID','Salary','Password','JoinDate','Color']);
-  }
-  if (data.action === 'add') {
-    const s = data.staff;
-    sheet.appendRow([s.id, s.nameKm, s.nameEn, s.tgId, s.role, s.branch, s.managerId, s.salary, s.password, s.joinDate, s.color]);
-    return {status:'ok'};
-  }
-  if (data.action === 'update') {
-    const s = data.staff;
-    const values = sheet.getDataRange().getValues();
-    for (let i = 1; i < values.length; i++) {
-      if (values[i][0] == s.id) {
-        sheet.getRange(i+1, 1, 1, 11).setValues([[s.id, s.nameKm, s.nameEn, s.tgId, s.role, s.branch, s.managerId, s.salary, s.password, s.joinDate, s.color]]);
-        break;
-      }
-    }
-    return {status:'ok'};
-  }
-  if (data.action === 'delete') {
-    const values = sheet.getDataRange().getValues();
-    for (let i = 1; i < values.length; i++) {
-      if (values[i][0] == data.staffId) { sheet.deleteRow(i+1); break; }
-    }
-    return {status:'ok'};
-  }
-  return {status:'error'};
-}
-
-function notifyTelegram(leave) {
-  const BOT_TOKEN = 'YOUR_TELEGRAM_BOT_TOKEN';
-  // Get approver Telegram IDs and send notification
-  // (Implement based on your staff data)
-}
-
-function setupSheets() {
-  const ss = SpreadsheetApp.openById(SS_ID);
-  ['Staff','Attendance','Leaves','Locations','Settings'].forEach(name => {
-    if (!ss.getSheetByName(name)) ss.insertSheet(name);
-  });
-}
-
-================================================================================
-END OF GOOGLE APPS SCRIPT CODE
-================================================================================
--->
 </body>
 </html>
