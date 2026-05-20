@@ -538,6 +538,7 @@
   <div id="page-reports" class="page">
     <div class="card">
       <div class="card-title" style="margin-bottom:14px"><span class="card-title-icon" style="background:#e8f4fd">📊</span>ជ្រើសរើសរបាយការណ៍</div>
+      <div id="report-scope-info" style="font-size:12px;color:var(--text2);margin-bottom:12px;padding:8px 12px;background:var(--bg);border-radius:8px;display:none"></div>
       <div class="form-group">
         <label class="form-label">ប្រភេទរបាយការណ៍</label>
         <select class="form-control" id="report-type">
@@ -558,13 +559,21 @@
           <input type="date" id="report-to" class="form-control">
         </div>
       </div>
-      <div class="form-group">
+      <!-- Branch filter: Admin/HRManager only -->
+      <div class="form-group" id="report-branch-group">
         <label class="form-label">សាខា</label>
         <select class="form-control" id="report-branch">
           <option value="">ទាំងអស់</option>
           <option value="HQ">HQ</option>
           <option value="BRH1">Branch 1</option>
           <option value="BRH2">Branch 2</option>
+        </select>
+      </div>
+      <!-- Staff filter: Admin/HRManager/BranchManager/Chief can pick individual -->
+      <div class="form-group" id="report-staff-group" style="display:none">
+        <label class="form-label">បុគ្គលិក</label>
+        <select class="form-control" id="report-staff">
+          <option value="">ទាំងអស់ (ក្រោមការគ្រប់គ្រង)</option>
         </select>
       </div>
       <div class="btn-group">
@@ -777,11 +786,16 @@ document.addEventListener('DOMContentLoaded', () => {
       state.isTelegramApp = true;
       const tgUser = window.Telegram.WebApp.initDataUnsafe?.user;
       if (tgUser) {
-        const found = state.staff.find(s =>
-          s.tgId === '@' + tgUser.username ||
-          s.tgId === tgUser.username ||
-          String(s.tgNumId) === String(tgUser.id)
-        );
+        console.log('TG user:', tgUser.id, tgUser.username);
+        const found = state.staff.find(s => {
+          const matchUsername = s.tgId && (
+            s.tgId.toLowerCase() === '@' + (tgUser.username||'').toLowerCase() ||
+            s.tgId.toLowerCase() === (tgUser.username||'').toLowerCase()
+          );
+          const matchNumId = s.tgNumId && String(s.tgNumId).trim() === String(tgUser.id);
+          return matchUsername || matchNumId;
+        });
+        console.log('TG auto-login match:', found?.id);
         if (found) { loginUser(found); return; }
       }
     }
@@ -854,27 +868,22 @@ function doLogin() {
 
   // Try match with password — checks Staff ID, @username, and numeric Telegram ID
   let user = state.staff.find(s => {
-    const idMatch = s.id === uid
-      || tgVariants.includes(s.tgId)
-      || tgVariants.includes('@' + (s.tgId||'').replace('@',''))
-      || String(s.tgNumId) === uid
-      || String(s.tgId) === uid;
-    const passMatch = pass && s.password && String(s.password) === pass;
+    const sPass = String(s.password || '').trim();
+    const idMatch = s.id.toUpperCase() === uid.toUpperCase()
+      || tgVariants.some(v => v.toLowerCase() === (s.tgId||'').toLowerCase())
+      || String(s.tgNumId).trim() === uid;
+    const passMatch = pass && sPass && sPass === pass;
     return idMatch && passMatch;
   });
 
   // If no password provided, allow login by @username or numeric Telegram ID only
   if (!user && !pass) {
     user = state.staff.find(s =>
-      tgVariants.includes(s.tgId) ||
-      String(s.tgNumId) === uid ||
-      String(s.tgId) === uid
+      tgVariants.some(v => v.toLowerCase() === (s.tgId||'').toLowerCase()) ||
+      String(s.tgNumId).trim() === uid
     );
-    if (user) {
-      // Only allow no-password login via Telegram ID format (@ or numeric)
-      if (!uid.startsWith('@') && isNaN(uid)) {
-        user = null; // Plain Staff ID always needs password
-      }
+    if (user && !uid.startsWith('@') && isNaN(uid)) {
+      user = null; // plain text without @ and not numeric → require password
     }
   }
 
@@ -960,6 +969,7 @@ function loginUser(user) {
   loadLocationSettings();
   document.getElementById('api-url').value = CONFIG.API_URL;
   updateLeaveBadge();
+  initReportPage();
 }
 
 function logout() {
@@ -974,12 +984,13 @@ function logout() {
 }
 
 function setupNavForRole(role) {
-  const isAdmin = ['Admin','HRManager'].includes(role);
-  const isManager = ['Admin','HRManager','BranchManager'].includes(role);
-  const isChief = ['Admin','HRManager','BranchManager','Chief'].includes(role);
+  const isAdmin    = ['Admin','HRManager'].includes(role);
+  const isManager  = ['Admin','HRManager','BranchManager'].includes(role);
+  const isChief    = ['Admin','HRManager','BranchManager','Chief'].includes(role);
+  // All roles (Staff, Chief, Manager, Admin) can see Reports — but data is filtered per role
   document.getElementById('nav-attendance').style.display = isChief ? 'flex' : 'none';
   document.getElementById('nav-staff').style.display = isManager ? 'flex' : 'none';
-  document.getElementById('nav-reports').style.display = isManager ? 'flex' : 'none';
+  document.getElementById('nav-reports').style.display = 'flex'; // everyone can view own report
   document.getElementById('nav-settings').style.display = isAdmin ? 'flex' : 'none';
   document.getElementById('approve-tab-btn').style.display = isChief ? 'block' : 'none';
 }
@@ -1005,6 +1016,7 @@ function showPage(page) {
   if (page === 'leaves') loadLeaves();
   if (page === 'attendance') loadAttendance();
   if (page === 'staff') loadStaffList();
+  if (page === 'reports') initReportPage();
 }
 
 // =====================================================================
@@ -1449,35 +1461,119 @@ function clearStaffForm() {
 // =====================================================================
 // REPORTS
 // =====================================================================
+
+// Called when Reports page opens — configure UI based on role
+function initReportPage() {
+  const u = state.currentUser;
+  if (!u) return;
+  const role = u.role;
+  const isAdmin     = ['Admin','HRManager'].includes(role);
+  const isManager   = role === 'BranchManager';
+  const isChief     = role === 'Chief';
+  const isStaff     = role === 'Staff';
+
+  // Branch filter: only Admin/HRManager can choose branch
+  document.getElementById('report-branch-group').style.display = isAdmin ? 'block' : 'none';
+
+  // Staff picker: show for Chief & BranchManager so they can drill into one person
+  const staffGroup = document.getElementById('report-staff-group');
+  staffGroup.style.display = (isAdmin || isManager || isChief) ? 'block' : 'none';
+
+  // Populate staff picker with people visible to this user
+  if (isAdmin || isManager || isChief) {
+    const sel = document.getElementById('report-staff');
+    const allOption = isStaff ? '' : '<option value="">ទាំងអស់ (ក្រោមការគ្រប់គ្រង)</option>';
+    sel.innerHTML = allOption + getVisibleStaff().map(s =>
+      `<option value="${s.id}">${s.nameKm} (${s.id})</option>`
+    ).join('');
+    // Pre-select self for staff
+    if (isStaff) sel.value = u.id;
+  }
+
+  // Scope info banner
+  const info = document.getElementById('report-scope-info');
+  if (isStaff) {
+    info.style.display = 'block';
+    info.textContent = '👤 អ្នកអាចមើលបានតែរបាយការណ៍ផ្ទាល់ខ្លួនរបស់អ្នក';
+  } else if (isChief) {
+    info.style.display = 'block';
+    info.textContent = '👥 អ្នកអាចមើលបានតែបុគ្គលិកក្រោមការគ្រប់គ្រងរបស់អ្នក';
+  } else if (isManager) {
+    info.style.display = 'block';
+    info.textContent = `🏢 អ្នកអាចមើលបានតែបុគ្គលិកក្នុងសាខា ${u.branch}`;
+  } else {
+    info.style.display = 'none';
+  }
+}
+
+// Get the staff list to report on, respecting role restrictions
+function getReportStaff() {
+  const u = state.currentUser;
+  if (!u) return [];
+  const role = u.role;
+
+  // Staff: own data only — always
+  if (role === 'Staff') return [state.staff.find(s => s.id === u.id)].filter(Boolean);
+
+  // Chief: own subordinates only
+  if (role === 'Chief') {
+    const picked = document.getElementById('report-staff')?.value;
+    const subs = getVisibleStaff(); // getSubordinates(u.id) + self
+    return picked ? subs.filter(s => s.id === picked) : subs;
+  }
+
+  // BranchManager: own branch only
+  if (role === 'BranchManager') {
+    const picked = document.getElementById('report-staff')?.value;
+    const branchStaff = state.staff.filter(s => s.branch === u.branch);
+    return picked ? branchStaff.filter(s => s.id === picked) : branchStaff;
+  }
+
+  // Admin / HRManager: all — filtered by branch & staff picker
+  const branch = document.getElementById('report-branch')?.value || '';
+  const picked  = document.getElementById('report-staff')?.value || '';
+  let list = state.staff;
+  if (branch) list = list.filter(s => s.branch === branch);
+  if (picked) list = list.filter(s => s.id === picked);
+  return list;
+}
+
 function generateReport() {
-  const type = document.getElementById('report-type').value;
-  const from = document.getElementById('report-from').value;
-  const to = document.getElementById('report-to').value;
-  const branch = document.getElementById('report-branch').value;
-  const visibleStaff = getVisibleStaff().filter(s => !branch || s.branch === branch);
+  const type   = document.getElementById('report-type').value;
+  const from   = document.getElementById('report-from').value;
+  const to     = document.getElementById('report-to').value;
+  const reportStaff = getReportStaff();
   const result = document.getElementById('report-result');
 
+  if (!from || !to) { showToast('ជ្រើសរើសកាលបរិច្ឆេទ!', 'error'); return; }
+
   if (type === 'daily' || type === 'monthly') {
-    const att = state.attendance.filter(a => a.date >= from && a.date <= to && visibleStaff.find(s => s.id === a.staffId));
+    const att = state.attendance.filter(a => a.date >= from && a.date <= to && reportStaff.find(s => s.id === a.staffId));
     result.innerHTML = `<div class="card" style="padding:0;overflow:hidden"><div class="table-wrap"><table>
       <thead><tr><th>Staff ID</th><th>ឈ្មោះ</th><th>ថ្ងៃ</th><th>ចូល</th><th>ចេញ</th><th>ស្ថានភាព</th></tr></thead>
-      <tbody>${att.map(a => { const s=visibleStaff.find(x=>x.id===a.staffId); const late=a.scanIn>CONFIG.WORK_START; return `<tr><td>${a.staffId}</td><td>${s?.nameKm||''}</td><td>${a.date}</td><td>${a.scanIn||'—'}</td><td>${a.scanOut||'—'}</td><td><span class="badge ${late?'badge-warning':'badge-success'}">${late?'យឺត':'ធម្មតា'}</span></td></tr>`}).join('')||'<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text3)">គ្មានទិន្នន័យ</td></tr>'}</tbody>
+      <tbody>${att.map(a => { const s=reportStaff.find(x=>x.id===a.staffId); const late=a.scanIn>CONFIG.WORK_START; return `<tr><td>${a.staffId}</td><td>${s?.nameKm||''}</td><td>${a.date}</td><td>${a.scanIn||'—'}</td><td>${a.scanOut||'—'}</td><td><span class="badge ${late?'badge-warning':'badge-success'}">${late?'យឺត':'ធម្មតា'}</span></td></tr>`}).join('')||'<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text3)">គ្មានទិន្នន័យ</td></tr>'}</tbody>
     </table></div></div>`;
   } else if (type === 'leave') {
-    const leaves = state.leaves.filter(l => l.from >= from && l.to <= to && visibleStaff.find(s => s.id === l.staffId));
+    const leaves = state.leaves.filter(l => l.from >= from && l.to <= to && reportStaff.find(s => s.id === l.staffId));
     result.innerHTML = `<div class="card" style="padding:0;overflow:hidden"><div class="table-wrap"><table>
       <thead><tr><th>Staff ID</th><th>ឈ្មោះ</th><th>ប្រភេទ</th><th>ចំនួន</th><th>ស្ថានភាព</th></tr></thead>
-      <tbody>${leaves.map(l => { const s=visibleStaff.find(x=>x.id===l.staffId); const clr={pending:'badge-warning',approved:'badge-success',rejected:'badge-danger'}; return `<tr><td>${l.staffId}</td><td>${s?.nameKm||''}</td><td>${leaveTypeLabel(l.type)}</td><td>${l.days} ថ្ងៃ</td><td><span class="badge ${clr[l.status]||'badge-neutral'}">${statusLabel(l.status)}</span></td></tr>`}).join('')||'<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--text3)">គ្មានទិន្នន័យ</td></tr>'}</tbody>
+      <tbody>${leaves.map(l => { const s=reportStaff.find(x=>x.id===l.staffId); const clr={pending:'badge-warning',approved:'badge-success',rejected:'badge-danger'}; return `<tr><td>${l.staffId}</td><td>${s?.nameKm||''}</td><td>${leaveTypeLabel(l.type)}</td><td>${l.days} ថ្ងៃ</td><td><span class="badge ${clr[l.status]||'badge-neutral'}">${statusLabel(l.status)}</span></td></tr>`}).join('')||'<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--text3)">គ្មានទិន្នន័យ</td></tr>'}</tbody>
+    </table></div></div>`;
+  } else if (type === 'late') {
+    const att = state.attendance.filter(a => a.date >= from && a.date <= to && a.scanIn > CONFIG.WORK_START && reportStaff.find(s => s.id === a.staffId));
+    result.innerHTML = `<div class="card" style="padding:0;overflow:hidden"><div class="table-wrap"><table>
+      <thead><tr><th>Staff ID</th><th>ឈ្មោះ</th><th>ថ្ងៃ</th><th>ចូល</th><th>យឺត</th></tr></thead>
+      <tbody>${att.map(a => { const s=reportStaff.find(x=>x.id===a.staffId); const [h,m]=a.scanIn.split(':').map(Number); const [wh,wm]=CONFIG.WORK_START.split(':').map(Number); const late=((h*60+m)-(wh*60+wm)); return `<tr><td>${a.staffId}</td><td>${s?.nameKm||''}</td><td>${a.date}</td><td>${a.scanIn}</td><td><span class="badge badge-warning">${late} នាទី</span></td></tr>`}).join('')||'<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--text3)">គ្មានទិន្នន័យ</td></tr>'}</tbody>
     </table></div></div>`;
   } else if (type === 'salary') {
     result.innerHTML = `<div class="card" style="padding:0;overflow:hidden"><div class="table-wrap"><table>
       <thead><tr><th>Staff ID</th><th>ឈ្មោះ</th><th>ប្រាក់ខែ</th><th>ថ្ងៃបម្រើ</th><th>ច្បាប់</th><th>សុទ្ធ</th></tr></thead>
-      <tbody>${visibleStaff.map(s => {
+      <tbody>${reportStaff.map(s => {
         const workDays = state.attendance.filter(a => a.staffId === s.id && a.date >= from && a.date <= to).length;
         const leaveDays = state.leaves.filter(l => l.staffId === s.id && l.from >= from && l.status === 'approved').reduce((sum, l) => sum+l.days, 0);
         const net = Math.round(s.salary * (workDays / 22));
         return `<tr><td>${s.id}</td><td>${s.nameKm}</td><td>$${s.salary}</td><td>${workDays}</td><td>${leaveDays}</td><td><b>$${net}</b></td></tr>`;
-      }).join('')}</tbody>
+      }).join('')||'<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text3)">គ្មានទិន្នន័យ</td></tr>'}</tbody>
     </table></div></div>`;
   }
   showToast('📊 របាយការណ៍ត្រូវបានបង្ហាញ', 'success');
@@ -1585,28 +1681,36 @@ async function apiRequest(endpoint, data) {
 async function fetchStaffFromAPI() {
   if (!CONFIG.API_URL) return false;
   try {
+    // GAS Web App redirects GET requests — must follow redirect
     const url = CONFIG.API_URL + '?sheet=Staff';
-    const res = await fetch(url);
+    const res = await fetch(url, { redirect: 'follow' });
+    if (!res.ok) return false;
     const json = await res.json();
     if (json.status === 'ok' && Array.isArray(json.data) && json.data.length > 0) {
       // Map Sheet column names → app field names
+      // TelegramUsername in sheet is stored as "@LoyMorng" — normalize by stripping @
       state.staff = json.data
         .filter(r => r.Status !== 'inactive')
-        .map(r => ({
-          id:        r.ID,
-          nameKm:    r.NameKm,
-          nameEn:    r.NameEn,
-          tgId:      r.TelegramUsername || '',   // @username
-          tgNumId:   String(r.TelegramID || ''), // numeric ID from Telegram
-          role:      r.Role,
-          branch:    r.Branch,
-          managerId: r.ManagerID,
-          salary:    r.Salary,
-          password:  r.Password,
-          joinDate:  r.JoinDate,
-          color:     r.Color || '#0A3D62',
-        }));
+        .map(r => {
+          const rawUsername = String(r.TelegramUsername || '').trim();
+          const cleanUsername = rawUsername.startsWith('@') ? rawUsername : (rawUsername ? '@' + rawUsername : '');
+          return {
+            id:        String(r.ID || '').trim(),
+            nameKm:    r.NameKm || '',
+            nameEn:    r.NameEn || '',
+            tgId:      cleanUsername,              // always stored as @username
+            tgNumId:   String(r.TelegramID || '').trim(), // numeric Telegram ID
+            role:      r.Role || 'Staff',
+            branch:    r.Branch || 'HQ',
+            managerId: r.ManagerID || '',
+            salary:    parseFloat(r.Salary) || 0,
+            password:  String(r.Password || '').trim(),
+            joinDate:  r.JoinDate || '',
+            color:     r.Color || '#0A3D62',
+          };
+        });
       saveAll();
+      console.log('✅ Staff loaded from API:', state.staff.length, 'records');
       return true;
     }
   } catch (e) { console.warn('fetchStaffFromAPI error:', e); }
@@ -1676,7 +1780,725 @@ GOOGLE APPS SCRIPT — Code.gs (FULL VERSION)
 
 --- Code.gs (paste everything below into your project) ---
 
+// ============================================================
+// CONFIG — កែតែ SS_ID និង BOT_TOKEN
+// ============================================================
+const SS_ID = '1xrSrzlw2W1d88q5InUeiSYErK16CsxlnCQ_OybESgyA';
+const BOT_TOKEN = '8877316095:AAHPPgGcmmCMmN1Bst5UYiwtxx4o7kdKcEs'; // optional
+const TIMEZONE = 'Asia/Phnom_Penh';
 
+const SHEET_NAMES = {
+  staff:      'Staff',
+  attendance: 'Attendance',
+  leaves:     'Leaves',
+  locations:  'Locations',
+  settings:   'Settings',
+  auditLog:   'AuditLog'
+};
+
+// Headers for each sheet
+const HEADERS = {
+  staff:      ['ID','NameKm','NameEn','TelegramID','TelegramUsername','Role','Branch','ManagerID','Salary','Password','JoinDate','Color','Status','CreatedAt'],
+  attendance: ['ID','StaffID','Date','ScanIn','ScanOut','WorkHours','Lat','Lng','Branch','ScanInLat','ScanInLng','ScanOutLat','ScanOutLng','Status','Note','CreatedAt'],
+  leaves:     ['ID','StaffID','Type','From','To','Days','Reason','Status','Approvers','ApproverNote','SubmittedAt','UpdatedAt'],
+  locations:  ['ID','Name','Lat','Lng','RadiusMeters','Branch','IsActive','CreatedAt'],
+  settings:   ['Key','Value','UpdatedAt'],
+  auditLog:   ['ID','Action','StaffID','TargetID','Detail','IP','Timestamp']
+};
+
+// ============================================================
+// ENTRY POINTS
+// ============================================================
+function doPost(e) {
+  try {
+    const raw  = e.postData ? e.postData.contents : '{}';
+    const data = JSON.parse(raw);
+    let result;
+    switch (data.endpoint) {
+      case 'attendance': result = handleAttendance(data); break;
+      case 'leave':      result = handleLeave(data);      break;
+      case 'staff':      result = handleStaff(data);      break;
+      case 'location':   result = handleLocation(data);   break;
+      case 'report':     result = handleReport(data);     break;
+      case 'auth':       result = handleAuth(data);       break;
+      case 'settings':   result = handleSettings(data);   break;
+      case 'test':       result = { status:'ok', message:'Connected to Attendance System!', time: now() }; break;
+      default:           result = { status:'error', message:'Unknown endpoint: ' + data.endpoint };
+    }
+    writeAuditLog(data.endpoint, data.staffId||'system', '', JSON.stringify(result).slice(0,200));
+    return jsonOut(result);
+  } catch (err) {
+    Logger.log('doPost error: ' + err.message);
+    return jsonOut({ status:'error', message: err.message });
+  }
+}
+
+function doGet(e) {
+  try {
+    const sheet_name = e.parameter.sheet || 'Staff';
+    const action     = e.parameter.action || 'list';
+    const filter     = e.parameter.filter || '';
+    const sheet      = getSheet(sheet_name);
+    if (!sheet) return jsonOut({ status:'error', message:'Sheet not found: ' + sheet_name });
+    const rows = sheetToObjects(sheet);
+    const filtered = filter ? rows.filter(r => Object.values(r).some(v => String(v).includes(filter))) : rows;
+    return jsonOut({ status:'ok', data: filtered, count: filtered.length });
+  } catch(err) {
+    return jsonOut({ status:'error', message: err.message });
+  }
+}
+
+// ============================================================
+// SETUP — Run this FIRST to create all sheets + headers
+// ============================================================
+function setupDatabase() {
+  const ss = SpreadsheetApp.openById(SS_ID);
+  Logger.log('=== Setting up Attendance Database ===');
+
+  Object.entries(SHEET_NAMES).forEach(([key, name]) => {
+    let sheet = ss.getSheetByName(name);
+    if (!sheet) {
+      sheet = ss.insertSheet(name);
+      Logger.log('Created sheet: ' + name);
+    } else {
+      Logger.log('Sheet already exists: ' + name);
+    }
+
+    // Write headers if sheet is empty
+    if (sheet.getLastRow() === 0) {
+      const headers = HEADERS[key];
+      if (headers) {
+        sheet.appendRow(headers);
+        // Style the header row
+        const headerRange = sheet.getRange(1, 1, 1, headers.length);
+        headerRange.setBackground('#0A3D62');
+        headerRange.setFontColor('#FFFFFF');
+        headerRange.setFontWeight('bold');
+        headerRange.setFontSize(11);
+        sheet.setFrozenRows(1);
+        Logger.log('  Headers written for: ' + name);
+      }
+    }
+
+    // Auto-resize columns
+    sheet.autoResizeColumns(1, HEADERS[key] ? HEADERS[key].length : 5);
+  });
+
+  // Write default settings
+  _writeDefaultSettings(ss);
+
+  // Remove default empty "Sheet1" if present
+  const defaultSheet = ss.getSheetByName('Sheet1');
+  if (defaultSheet && ss.getSheets().length > 1) {
+    ss.deleteSheet(defaultSheet);
+    Logger.log('Removed default Sheet1');
+  }
+
+  Logger.log('=== Database setup complete! ===');
+  SpreadsheetApp.getUi().alert('✅ Database setup complete!\n\nSheets created:\n' + Object.values(SHEET_NAMES).join('\n') + '\n\nRun insertSampleData() to add demo data.');
+}
+
+function _writeDefaultSettings(ss) {
+  const sheet = ss.getSheetByName(SHEET_NAMES.settings);
+  if (sheet.getLastRow() <= 1) {
+    const defaults = [
+      ['WORK_START',     '08:00',  now()],
+      ['WORK_END',       '17:00',  now()],
+      ['LATE_THRESHOLD', '15',     now()],
+      ['SCAN_RADIUS',    '200',    now()],
+      ['COMPANY_NAME',   'My Company', now()],
+      ['CURRENCY',       'USD',    now()],
+      ['ANNUAL_LEAVE',   '18',     now()],
+      ['SICK_LEAVE',     '30',     now()],
+    ];
+    defaults.forEach(row => sheet.appendRow(row));
+    Logger.log('Default settings written.');
+  }
+}
+
+// ============================================================
+// SAMPLE DATA — Run after setupDatabase()
+// ============================================================
+function insertSampleData() {
+  const ss = SpreadsheetApp.openById(SS_ID);
+
+  // --- Clear existing data rows (keep headers) ---
+  _clearDataRows(ss, SHEET_NAMES.staff);
+  _clearDataRows(ss, SHEET_NAMES.attendance);
+  _clearDataRows(ss, SHEET_NAMES.leaves);
+  _clearDataRows(ss, SHEET_NAMES.locations);
+
+  // --- STAFF ---
+  const staffSheet = ss.getSheetByName(SHEET_NAMES.staff);
+  const staffData = [
+    // ID, NameKm, NameEn, TelegramID, TelegramUsername, Role, Branch, ManagerID, Salary, Password, JoinDate, Color, Status, CreatedAt
+    ['EMP001','នូ ពិសី','Nuth Pisey','123456789','@admin_demo','Admin','HQ','','2000','admin123','2020-01-01','#0A3D62','active', now()],
+    ['EMP002','ស៊ុក ចន្ទ','Sok Chanda','987654321','@manager_hq','BranchManager','HQ','EMP001','1500','manager123','2020-06-15','#1565A0','active', now()],
+    ['EMP003','ហេង ស្រីដារា','Heng Sreydara','111222333','@chief_hq','Chief','HQ','EMP002','1000','chief123','2021-03-01','#2196F3','active', now()],
+    ['EMP004','ពេជ្រ សំអាត','Pich Samuth','444555666','@staff_hq1','Staff','HQ','EMP003','600','staff123','2022-01-10','#00C9A7','active', now()],
+    ['EMP005','ដារា រតន','Dara Ratha','777888999','@staff_hq2','Staff','HQ','EMP003','550','staff123','2022-04-05','#F7A928','active', now()],
+    ['EMP006','ចន្ទ​ ស្រីណែត','Chan Srey Net','112233445','@manager_br1','BranchManager','BRH1','EMP001','1400','manager123','2021-01-20','#8E44AD','active', now()],
+    ['EMP007','លី ម៉ារ','Ly Mara','556677889','@chief_br1','Chief','BRH1','EMP006','950','chief123','2021-07-01','#16A085','active', now()],
+    ['EMP008','ហ្វារ ចន្ទ','Far Chanda','990011223','@staff_br1','Staff','BRH1','EMP007','500','staff123','2023-01-05','#E63946','active', now()],
+    ['EMP009','ម៉ែន ដារ','Men Dara','334455667','@staff_br1b','Staff','BRH1','EMP007','480','staff123','2023-06-12','#E67E22','active', now()],
+    ['EMP010','ណែត ស្រីល','Net Sreyleak','778899001','@manager_br2','BranchManager','BRH2','EMP001','1350','manager123','2021-09-01','#27AE60','active', now()],
+    ['EMP011','ស្រីល ភា','Sreyleak Pha','223344556','@staff_br2','Staff','BRH2','EMP010','520','staff123','2022-11-20','#2980B9','active', now()],
+    ['EMP012','ណារ ចន','Nar Chan','667788990','@hr_manager','HRManager','HQ','EMP001','1800','hr123','2020-03-10','#8E44AD','active', now()],
+  ];
+  staffData.forEach(row => staffSheet.appendRow(row));
+  Logger.log('Staff data: ' + staffData.length + ' records inserted.');
+
+  // --- LOCATIONS ---
+  const locSheet = ss.getSheetByName(SHEET_NAMES.locations);
+  const locData = [
+    // ID, Name, Lat, Lng, RadiusMeters, Branch, IsActive, CreatedAt
+    ['LOC001','HQ Office - Phnom Penh', 11.5696, 104.9209, 200, 'HQ',   'true', now()],
+    ['LOC002','Branch 1 - Siem Reap',   13.3671, 103.8448, 150, 'BRH1', 'true', now()],
+    ['LOC003','Branch 2 - Sihanoukville',10.6097,103.5297, 150, 'BRH2', 'true', now()],
+  ];
+  locData.forEach(row => locSheet.appendRow(row));
+  Logger.log('Locations: ' + locData.length + ' records inserted.');
+
+  // --- ATTENDANCE (last 14 days for all staff) ---
+  const attSheet = ss.getSheetByName(SHEET_NAMES.attendance);
+  const today    = new Date();
+  let   attCount = 0;
+  const staffIds = ['EMP004','EMP005','EMP008','EMP009','EMP011'];
+
+  staffIds.forEach(sid => {
+    for (let d = 13; d >= 0; d--) {
+      const date = new Date(today);
+      date.setDate(date.getDate() - d);
+      const dow  = date.getDay(); // 0=Sun, 6=Sat
+      if (dow === 0 || dow === 6) continue; // skip weekends
+
+      const dateStr  = Utilities.formatDate(date, TIMEZONE, 'yyyy-MM-dd');
+      // Occasionally absent or on leave
+      const rand = Math.random();
+      if (rand < 0.05) continue; // 5% absent
+
+      const isLate   = Math.random() < 0.15; // 15% late
+      const scanInH  = isLate ? _randInt(8,9)   : _randInt(7,8);
+      const scanInM  = isLate ? _randInt(10,55) : _randInt(0,59);
+      const scanOutH = _randInt(17,18);
+      const scanOutM = _randInt(0,30);
+      const scanIn   = pad(scanInH)  + ':' + pad(scanInM);
+      const scanOut  = (d === 0) ? '' : pad(scanOutH) + ':' + pad(scanOutM); // today: no scan out yet
+
+      const workHours = scanOut ? ((scanOutH + scanOutM/60) - (scanInH + scanInM/60)).toFixed(2) : '';
+      const status    = isLate ? 'late' : 'normal';
+      const branch    = sid.startsWith('EMP0') && parseInt(sid.slice(3)) >= 8 && parseInt(sid.slice(3)) <= 9 ? 'BRH1' : sid === 'EMP011' ? 'BRH2' : 'HQ';
+      const lat = 11.5696 + (Math.random()-0.5)*0.001;
+      const lng = 104.9209 + (Math.random()-0.5)*0.001;
+
+      attSheet.appendRow([
+        'AT'+Utilities.formatDate(date,TIMEZONE,'yyyyMMdd')+sid.slice(3),
+        sid, dateStr, scanIn, scanOut, workHours,
+        lat.toFixed(6), lng.toFixed(6), branch,
+        lat.toFixed(6), lng.toFixed(6),
+        scanOut ? lat.toFixed(6) : '', scanOut ? lng.toFixed(6) : '',
+        status, '', now()
+      ]);
+      attCount++;
+    }
+  });
+  Logger.log('Attendance: ' + attCount + ' records inserted.');
+
+  // --- LEAVES ---
+  const leaveSheet = ss.getSheetByName(SHEET_NAMES.leaves);
+  const leaveData = [
+    // ID, StaffID, Type, From, To, Days, Reason, Status, Approvers, ApproverNote, SubmittedAt, UpdatedAt
+    ['LV001','EMP004','annual',  _dateOffset(-20),_dateOffset(-18),3,'ទៅលេងគ្រួសារ','approved',
+      JSON.stringify([{id:'EMP003',status:'approved',decidedAt:_dateOffset(-19)},{id:'EMP002',status:'approved',decidedAt:_dateOffset(-18)}]),' យល់ព្រម',_dateOffset(-22),_dateOffset(-18)],
+    ['LV002','EMP005','sick',    _dateOffset(-10),_dateOffset(-10),1,'ឈឺក្បាល','approved',
+      JSON.stringify([{id:'EMP003',status:'approved',decidedAt:_dateOffset(-10)}]),'ដំណឹងថា OK',_dateOffset(-10),_dateOffset(-10)],
+    ['LV003','EMP008','personal',_dateOffset(-5), _dateOffset(-4), 2,'ការងារផ្ទាល់ខ្លួន','approved',
+      JSON.stringify([{id:'EMP007',status:'approved',decidedAt:_dateOffset(-5)},{id:'EMP006',status:'approved',decidedAt:_dateOffset(-4)}]),'',_dateOffset(-6),_dateOffset(-4)],
+    ['LV004','EMP009','annual',  _dateOffset(3),  _dateOffset(5),  3,'ទៅធ្វើដំណើរ','pending',
+      JSON.stringify([{id:'EMP007',status:'pending'},{id:'EMP006',status:'pending'}]),'',now(),''],
+    ['LV005','EMP004','sick',    _dateOffset(1),  _dateOffset(1),  1,'ឈឺក្រពះ','pending',
+      JSON.stringify([{id:'EMP003',status:'pending'}]),'',now(),''],
+    ['LV006','EMP011','annual',  _dateOffset(7),  _dateOffset(11), 5,'វិស្សមកាល','pending',
+      JSON.stringify([{id:'EMP010',status:'pending'},{id:'EMP001',status:'pending'}]),'',now(),''],
+    ['LV007','EMP005','personal',_dateOffset(-2), _dateOffset(-2), 1,'ការងារផ្ទាល់ខ្លួន','rejected',
+      JSON.stringify([{id:'EMP003',status:'rejected',decidedAt:_dateOffset(-2),note:'ផ្ទុកច្រើន'}]),'ផ្ទុកច្រើន',_dateOffset(-3),_dateOffset(-2)],
+  ];
+  leaveData.forEach(row => leaveSheet.appendRow(row));
+  Logger.log('Leaves: ' + leaveData.length + ' records inserted.');
+
+  Logger.log('=== Sample data insertion complete! ===');
+  SpreadsheetApp.getUi().alert(
+    '✅ Sample data inserted!\n\n' +
+    '👥 Staff: ' + staffData.length + ' records\n' +
+    '📍 Locations: ' + locData.length + ' records\n' +
+    '📋 Attendance: ' + attCount + ' records\n' +
+    '📝 Leaves: ' + leaveData.length + ' records\n\n' +
+    'Demo login credentials:\n' +
+    '• Admin: EMP001 / admin123\n' +
+    '• Manager: EMP002 / manager123\n' +
+    '• HR: EMP012 / hr123\n' +
+    '• Staff: EMP004 / staff123'
+  );
+}
+
+// ============================================================
+// RESET — លុបទិន្នន័យទាំងអស់ (ប្រយ័ត្ន!)
+// ============================================================
+function resetAllData() {
+  const ui = SpreadsheetApp.getUi();
+  const response = ui.alert('⚠️ WARNING', 'This will DELETE all data rows. Continue?', ui.ButtonSet.YES_NO);
+  if (response !== ui.Button.YES) return;
+
+  const ss = SpreadsheetApp.openById(SS_ID);
+  [SHEET_NAMES.staff, SHEET_NAMES.attendance, SHEET_NAMES.leaves, SHEET_NAMES.locations, SHEET_NAMES.auditLog].forEach(name => {
+    _clearDataRows(ss, name);
+  });
+  ui.alert('✅ All data cleared. Run insertSampleData() to restore demo data.');
+}
+
+// ============================================================
+// HANDLERS
+// ============================================================
+
+// --- AUTH ---
+function handleAuth(data) {
+  const sheet = getSheet(SHEET_NAMES.staff);
+  const rows  = sheetToObjects(sheet);
+  if (data.action === 'login') {
+    const user = rows.find(r =>
+      (r.ID === data.staffId || r.TelegramID === data.telegramId || r.TelegramUsername === data.telegramId)
+      && (r.Password === data.password || data.telegramId) // telegram auto-login skips password
+    );
+    if (!user) return { status:'error', message:'Invalid credentials' };
+    if (user.Status !== 'active') return { status:'error', message:'Account is inactive' };
+    const safeUser = { ...user }; delete safeUser.Password;
+    return { status:'ok', user: safeUser };
+  }
+  return { status:'error', message:'Unknown auth action' };
+}
+
+// --- ATTENDANCE ---
+function handleAttendance(data) {
+  const ss    = SpreadsheetApp.openById(SS_ID);
+  const sheet = getOrCreateSheet(ss, SHEET_NAMES.attendance, HEADERS.attendance);
+
+  if (data.action === 'scan') {
+    const values = sheet.getDataRange().getValues();
+    let foundRow = -1;
+    for (let i = 1; i < values.length; i++) {
+      if (String(values[i][1]) === String(data.staffId) && String(values[i][2]) === String(data.date)) {
+        foundRow = i + 1; break;
+      }
+    }
+    if (data.type === 'in') {
+      if (foundRow > 0) return { status:'error', message:'Already scanned in today' };
+      const status = data.time > getSetting('WORK_START','08:00') ? 'late' : 'normal';
+      sheet.appendRow([
+        'AT'+ data.date.replace(/-/g,'') + data.staffId.slice(-3),
+        data.staffId, data.date, data.time, '', '',
+        '', '', data.branch||'',
+        data.lat||'', data.lng||'', '', '',
+        status, data.note||'', now()
+      ]);
+      return { status:'ok', message:'Scan in recorded', time: data.time, scanStatus: status };
+    }
+    if (data.type === 'out') {
+      if (foundRow === -1) return { status:'error', message:'No scan-in record found for today' };
+      const scanInTime = String(values[foundRow-1][3]);
+      const workHours  = _calcWorkHours(scanInTime, data.time);
+      sheet.getRange(foundRow, 5).setValue(data.time);
+      sheet.getRange(foundRow, 6).setValue(workHours);
+      sheet.getRange(foundRow, 13).setValue(data.lat||'');
+      sheet.getRange(foundRow, 14).setValue(data.lng||'');
+      sheet.getRange(foundRow, 16).setValue(now());
+      return { status:'ok', message:'Scan out recorded', workHours: workHours };
+    }
+    if (data.action === 'list') {
+      const rows = sheetToObjects(sheet).filter(r =>
+        (!data.staffId || r.StaffID === data.staffId) &&
+        (!data.date    || r.Date === data.date) &&
+        (!data.from    || r.Date >= data.from) &&
+        (!data.to      || r.Date <= data.to) &&
+        (!data.branch  || r.Branch === data.branch)
+      );
+      return { status:'ok', data: rows };
+    }
+  }
+
+  if (data.action === 'list') {
+    const rows = sheetToObjects(sheet).filter(r =>
+      (!data.staffId || r.StaffID === data.staffId) &&
+      (!data.date    || r.Date === data.date) &&
+      (!data.from    || r.Date >= data.from) &&
+      (!data.to      || r.Date <= data.to) &&
+      (!data.branch  || r.Branch === data.branch)
+    );
+    return { status:'ok', data: rows, count: rows.length };
+  }
+
+  return { status:'error', message:'Unknown attendance action' };
+}
+
+// --- LEAVE ---
+function handleLeave(data) {
+  const ss    = SpreadsheetApp.openById(SS_ID);
+  const sheet = getOrCreateSheet(ss, SHEET_NAMES.leaves, HEADERS.leaves);
+
+  if (data.action === 'submit') {
+    const l = data.leave;
+    sheet.appendRow([
+      l.id, l.staffId, l.type, l.from, l.to, l.days,
+      l.reason, 'pending',
+      JSON.stringify(l.approvers), '',
+      now(), ''
+    ]);
+    _notifyApprovers(l);
+    return { status:'ok', message:'Leave submitted', leaveId: l.id };
+  }
+
+  if (data.action === 'process') {
+    const values = sheet.getDataRange().getValues();
+    for (let i = 1; i < values.length; i++) {
+      if (String(values[i][0]) === String(data.leaveId)) {
+        let approvers = [];
+        try { approvers = JSON.parse(values[i][8] || '[]'); } catch(e) {}
+        const idx = approvers.findIndex(a => a.id === data.deciderId);
+        if (idx >= 0) {
+          approvers[idx].status    = data.decision;
+          approvers[idx].note      = data.note || '';
+          approvers[idx].decidedAt = now();
+        }
+        const allApproved  = approvers.every(a => a.status === 'approved');
+        const anyRejected  = approvers.some(a => a.status === 'rejected');
+        const overallStatus = anyRejected ? 'rejected' : allApproved ? 'approved' : 'pending';
+        sheet.getRange(i+1, 8).setValue(overallStatus);
+        sheet.getRange(i+1, 9).setValue(JSON.stringify(approvers));
+        sheet.getRange(i+1, 10).setValue(data.note||'');
+        sheet.getRange(i+1, 12).setValue(now());
+        _notifyLeaveResult(String(values[i][1]), overallStatus, String(values[i][2]));
+        return { status:'ok', message:'Leave ' + overallStatus, leaveStatus: overallStatus };
+      }
+    }
+    return { status:'error', message:'Leave not found' };
+  }
+
+  if (data.action === 'list') {
+    const rows = sheetToObjects(sheet).filter(r =>
+      (!data.staffId || r.StaffID === data.staffId) &&
+      (!data.status  || r.Status  === data.status)  &&
+      (!data.from    || r.From    >= data.from)      &&
+      (!data.to      || r.To      <= data.to)
+    );
+    return { status:'ok', data: rows, count: rows.length };
+  }
+
+  if (data.action === 'delete') {
+    const values = sheet.getDataRange().getValues();
+    for (let i = 1; i < values.length; i++) {
+      if (String(values[i][0]) === String(data.leaveId)) { sheet.deleteRow(i+1); break; }
+    }
+    return { status:'ok', message:'Leave deleted' };
+  }
+
+  return { status:'error', message:'Unknown leave action' };
+}
+
+// --- STAFF ---
+function handleStaff(data) {
+  const ss    = SpreadsheetApp.openById(SS_ID);
+  const sheet = getOrCreateSheet(ss, SHEET_NAMES.staff, HEADERS.staff);
+
+  if (data.action === 'add') {
+    const s = data.staff;
+    if (_findRowById(sheet, s.id) > 0) return { status:'error', message:'Staff ID already exists' };
+    sheet.appendRow([
+      s.id, s.nameKm, s.nameEn, s.tgId||'', s.tgUsername||'',
+      s.role, s.branch, s.managerId||'', s.salary||0,
+      s.password||'123456', s.joinDate||today(), s.color||'#0A3D62',
+      'active', now()
+    ]);
+    return { status:'ok', message:'Staff added', staffId: s.id };
+  }
+
+  if (data.action === 'update') {
+    const s   = data.staff;
+    const row = _findRowById(sheet, s.id);
+    if (row === -1) return { status:'error', message:'Staff not found' };
+    sheet.getRange(row, 1, 1, 14).setValues([[
+      s.id, s.nameKm, s.nameEn, s.tgId||'', s.tgUsername||'',
+      s.role, s.branch, s.managerId||'', s.salary||0,
+      s.password||'', s.joinDate||'', s.color||'#0A3D62',
+      s.status||'active', now()
+    ]]);
+    return { status:'ok', message:'Staff updated' };
+  }
+
+  if (data.action === 'delete') {
+    const row = _findRowById(sheet, data.staffId);
+    if (row === -1) return { status:'error', message:'Staff not found' };
+    sheet.deleteRow(row);
+    return { status:'ok', message:'Staff deleted' };
+  }
+
+  if (data.action === 'setStatus') {
+    const row = _findRowById(sheet, data.staffId);
+    if (row === -1) return { status:'error', message:'Staff not found' };
+    sheet.getRange(row, 13).setValue(data.status);
+    return { status:'ok', message:'Status updated to ' + data.status };
+  }
+
+  if (data.action === 'list') {
+    const rows = sheetToObjects(sheet).filter(r =>
+      (!data.branch || r.Branch === data.branch) &&
+      (!data.role   || r.Role   === data.role)   &&
+      (!data.status || r.Status === data.status)
+    ).map(r => { const s={...r}; delete s.Password; return s; });
+    return { status:'ok', data: rows, count: rows.length };
+  }
+
+  return { status:'error', message:'Unknown staff action' };
+}
+
+// --- LOCATION ---
+function handleLocation(data) {
+  const ss    = SpreadsheetApp.openById(SS_ID);
+  const sheet = getOrCreateSheet(ss, SHEET_NAMES.locations, HEADERS.locations);
+
+  if (data.action === 'add') {
+    const l = data.location;
+    sheet.appendRow([l.id||'LOC'+Date.now(), l.name, l.lat, l.lng, l.radius||200, l.branch||'', 'true', now()]);
+    return { status:'ok', message:'Location added' };
+  }
+  if (data.action === 'delete') {
+    const row = _findRowById(sheet, data.locationId);
+    if (row > 0) sheet.deleteRow(row);
+    return { status:'ok' };
+  }
+  if (data.action === 'list') {
+    return { status:'ok', data: sheetToObjects(sheet).filter(r => r.IsActive === 'true') };
+  }
+  return { status:'error', message:'Unknown location action' };
+}
+
+// --- SETTINGS ---
+function handleSettings(data) {
+  const ss    = SpreadsheetApp.openById(SS_ID);
+  const sheet = getOrCreateSheet(ss, SHEET_NAMES.settings, HEADERS.settings);
+
+  if (data.action === 'get') {
+    const rows = sheetToObjects(sheet);
+    const out  = {};
+    rows.forEach(r => { out[r.Key] = r.Value; });
+    return { status:'ok', data: out };
+  }
+  if (data.action === 'set') {
+    const values = sheet.getDataRange().getValues();
+    let found = false;
+    for (let i = 1; i < values.length; i++) {
+      if (values[i][0] === data.key) { sheet.getRange(i+1,2).setValue(data.value); sheet.getRange(i+1,3).setValue(now()); found=true; break; }
+    }
+    if (!found) sheet.appendRow([data.key, data.value, now()]);
+    return { status:'ok' };
+  }
+  return { status:'error', message:'Unknown settings action' };
+}
+
+// --- REPORT ---
+function handleReport(data) {
+  if (data.reportType === 'attendance') {
+    const attSheet  = getSheet(SHEET_NAMES.attendance);
+    const staffSheet = getSheet(SHEET_NAMES.staff);
+    const attRows   = sheetToObjects(attSheet).filter(r => (!data.from||r.Date>=data.from) && (!data.to||r.Date<=data.to) && (!data.branch||r.Branch===data.branch));
+    const staffRows = sheetToObjects(staffSheet);
+    const merged    = attRows.map(a => {
+      const s = staffRows.find(st => st.ID === a.StaffID) || {};
+      return { ...a, NameKm: s.NameKm||'', NameEn: s.NameEn||'', Role: s.Role||'', Salary: s.Salary||0 };
+    });
+    return { status:'ok', data: merged, count: merged.length };
+  }
+  if (data.reportType === 'salary') {
+    return _generateSalaryReport(data);
+  }
+  if (data.reportType === 'leave') {
+    const leaveSheet = getSheet(SHEET_NAMES.leaves);
+    const rows = sheetToObjects(leaveSheet).filter(r => (!data.from||r.From>=data.from) && (!data.to||r.To<=data.to) && (!data.staffId||r.StaffID===data.staffId));
+    return { status:'ok', data: rows, count: rows.length };
+  }
+  return { status:'error', message:'Unknown report type' };
+}
+
+function _generateSalaryReport(data) {
+  const attSheet   = getSheet(SHEET_NAMES.attendance);
+  const staffSheet = getSheet(SHEET_NAMES.staff);
+  const leaveSheet = getSheet(SHEET_NAMES.leaves);
+  const attRows    = sheetToObjects(attSheet).filter(r => (!data.from||r.Date>=data.from) && (!data.to||r.Date<=data.to));
+  const staffRows  = sheetToObjects(staffSheet).filter(r => r.Status==='active' && (!data.branch||r.Branch===data.branch));
+  const leaveRows  = sheetToObjects(leaveSheet).filter(r => r.Status==='approved');
+  const workStart  = getSetting('WORK_START','08:00');
+
+  const report = staffRows.map(s => {
+    const myAtt    = attRows.filter(a => a.StaffID === s.ID);
+    const workDays = myAtt.length;
+    const lateDays = myAtt.filter(a => a.ScanIn > workStart).length;
+    const myLeaves = leaveRows.filter(l => l.StaffID === s.ID && l.From >= (data.from||'') && l.To <= (data.to||'9999'));
+    const leaveDays = myLeaves.reduce((sum,l) => sum+parseInt(l.Days||0), 0);
+    const baseSalary = parseFloat(s.Salary||0);
+    const dailyRate  = baseSalary / 22;
+    const deductions = lateDays * (dailyRate * 0.05); // 5% per late day
+    const net        = Math.round((baseSalary - deductions) * 100) / 100;
+    return {
+      StaffID: s.ID, NameKm: s.NameKm, NameEn: s.NameEn,
+      Branch: s.Branch, Role: s.Role,
+      BaseSalary: baseSalary, WorkDays: workDays,
+      LeaveDays: leaveDays, LateDays: lateDays,
+      Deductions: Math.round(deductions*100)/100, NetSalary: net
+    };
+  });
+  return { status:'ok', data: report, count: report.length };
+}
+
+// ============================================================
+// TELEGRAM NOTIFICATION
+// ============================================================
+function _notifyApprovers(leave) {
+  if (!BOT_TOKEN || BOT_TOKEN === 'YOUR_TELEGRAM_BOT_TOKEN') return;
+  try {
+    const staffSheet = getSheet(SHEET_NAMES.staff);
+    const staffRows  = sheetToObjects(staffSheet);
+    const requester  = staffRows.find(s => s.ID === leave.staffId);
+    const approvers  = leave.approvers || [];
+    approvers.forEach(a => {
+      const approver = staffRows.find(s => s.ID === a.id);
+      if (!approver || !approver.TelegramID) return;
+      const msg = `📋 *ការស្នើសុំច្បាប់ថ្មី*\n\n` +
+        `👤 *${requester?.NameKm||leave.staffId}*\n` +
+        `📅 ${leave.from} → ${leave.to} (${leave.days} ថ្ងៃ)\n` +
+        `📝 ប្រភេទ: ${leave.type}\n` +
+        `💬 ${leave.reason}\n\n` +
+        `សូមអនុម័តក្នុង App`;
+      _sendTelegram(approver.TelegramID, msg);
+    });
+  } catch(e) { Logger.log('Notify error: ' + e.message); }
+}
+
+function _notifyLeaveResult(staffId, status, leaveType) {
+  if (!BOT_TOKEN || BOT_TOKEN === 'YOUR_TELEGRAM_BOT_TOKEN') return;
+  try {
+    const staffSheet = getSheet(SHEET_NAMES.staff);
+    const staffRows  = sheetToObjects(staffSheet);
+    const staff      = staffRows.find(s => s.ID === staffId);
+    if (!staff || !staff.TelegramID) return;
+    const icon = status === 'approved' ? '✅' : '❌';
+    const msg  = `${icon} *ការស្នើសុំច្បាប់ ${status === 'approved' ? 'ត្រូវបានអនុម័ត' : 'ត្រូវបានបដិសេធ'}*\n` +
+      `📝 ប្រភេទ: ${leaveType}`;
+    _sendTelegram(staff.TelegramID, msg);
+  } catch(e) { Logger.log('Notify result error: ' + e.message); }
+}
+
+function _sendTelegram(chatId, text) {
+  const url = `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`;
+  UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({ chat_id: chatId, text: text, parse_mode: 'Markdown' })
+  });
+}
+
+// ============================================================
+// AUDIT LOG
+// ============================================================
+function writeAuditLog(action, staffId, targetId, detail) {
+  try {
+    const ss    = SpreadsheetApp.openById(SS_ID);
+    const sheet = getOrCreateSheet(ss, SHEET_NAMES.auditLog, HEADERS.auditLog);
+    sheet.appendRow(['AL'+Date.now(), action, staffId, targetId, detail.slice(0,500), '', now()]);
+  } catch(e) {}
+}
+
+// ============================================================
+// UTILITIES
+// ============================================================
+function getSheet(name) {
+  return SpreadsheetApp.openById(SS_ID).getSheetByName(name);
+}
+
+function getOrCreateSheet(ss, name, headers) {
+  let sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    sheet = ss.insertSheet(name);
+    if (headers) {
+      sheet.appendRow(headers);
+      const r = sheet.getRange(1,1,1,headers.length);
+      r.setBackground('#0A3D62'); r.setFontColor('#FFFFFF'); r.setFontWeight('bold');
+      sheet.setFrozenRows(1);
+    }
+  }
+  return sheet;
+}
+
+function sheetToObjects(sheet) {
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  const values  = sheet.getDataRange().getValues();
+  const headers = values[0];
+  return values.slice(1).map(row => {
+    const obj = {};
+    headers.forEach((h, i) => { obj[h] = row[i] === null ? '' : String(row[i]); });
+    return obj;
+  });
+}
+
+function _findRowById(sheet, id) {
+  const values = sheet.getDataRange().getValues();
+  for (let i = 1; i < values.length; i++) { if (String(values[i][0]) === String(id)) return i+1; }
+  return -1;
+}
+
+function _clearDataRows(ss, sheetName) {
+  const sheet = ss.getSheetByName(sheetName);
+  if (!sheet || sheet.getLastRow() <= 1) return;
+  sheet.deleteRows(2, sheet.getLastRow() - 1);
+}
+
+function getSetting(key, defaultVal) {
+  try {
+    const sheet = getSheet(SHEET_NAMES.settings);
+    const rows  = sheetToObjects(sheet);
+    const row   = rows.find(r => r.Key === key);
+    return row ? row.Value : defaultVal;
+  } catch(e) { return defaultVal; }
+}
+
+function _calcWorkHours(scanIn, scanOut) {
+  const [h1,m1] = scanIn.split(':').map(Number);
+  const [h2,m2] = scanOut.split(':').map(Number);
+  return Math.max(0, ((h2+m2/60) - (h1+m1/60))).toFixed(2);
+}
+
+function _dateOffset(days) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return Utilities.formatDate(d, TIMEZONE, 'yyyy-MM-dd');
+}
+
+function _randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function pad(n) { return String(n).padStart(2,'0'); }
+function now() { return Utilities.formatDate(new Date(), TIMEZONE, 'yyyy-MM-dd HH:mm:ss'); }
+function today() { return Utilities.formatDate(new Date(), TIMEZONE, 'yyyy-MM-dd'); }
+function jsonOut(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
+
+// ============================================================
+// MENU (optional UI shortcut in Google Sheets)
+// ============================================================
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu('🏢 Attendance System')
+    .addItem('1️⃣  Setup Database (run first)', 'setupDatabase')
+    .addSeparator()
+    .addItem('2️⃣  Insert Sample Data', 'insertSampleData')
+    .addSeparator()
+    .addItem('⚠️  Reset All Data', 'resetAllData')
+    .addToUi();
+}
 
 ================================================================================
 END OF Code.gs
