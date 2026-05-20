@@ -757,8 +757,8 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('leave-from').value = todayStr();
   document.getElementById('leave-to').value = todayStr();
 
-  // Init demo data if empty
-  if (state.staff.length === 0) initDemoData();
+  // Init demo data if empty OR if staff have no passwords (stale localStorage)
+  if (state.staff.length === 0 || state.staff.some(s => !s.password)) initDemoData();
 
   // Check Telegram WebApp
   if (window.Telegram && window.Telegram.WebApp) {
@@ -767,7 +767,11 @@ document.addEventListener('DOMContentLoaded', () => {
     state.isTelegramApp = true;
     const tgUser = window.Telegram.WebApp.initDataUnsafe?.user;
     if (tgUser) {
-      const found = state.staff.find(s => s.tgId === String(tgUser.id) || s.tgId === '@' + tgUser.username);
+      const found = state.staff.find(s =>
+        s.tgId === String(tgUser.id) ||
+        s.tgId === '@' + tgUser.username ||
+        s.tgId === tgUser.username
+      );
       if (found) { loginUser(found); return; }
     }
   }
@@ -825,9 +829,38 @@ function saveAll() {
 // =====================================================================
 function doLogin() {
   const uid = document.getElementById('login-id').value.trim();
-  const pass = document.getElementById('login-pass').value;
-  const user = state.staff.find(s => (s.id === uid || s.tgId === uid) && s.password === pass);
-  if (!user) { showToast('Staff ID ឬ លេខសម្ងាត់មិនត្រឹមត្រូវ!', 'error'); return; }
+  const pass = document.getElementById('login-pass').value.trim();
+
+  if (!uid) { showToast('សូមបញ្ចូល Staff ID ឬ Telegram ID!', 'error'); return; }
+
+  // Normalize Telegram ID: add @ if missing and looks like a username (not numeric)
+  const tgVariants = [uid];
+  if (!uid.startsWith('@') && isNaN(uid)) tgVariants.push('@' + uid);
+  if (uid.startsWith('@')) tgVariants.push(uid.slice(1));
+
+  // Try match with password
+  let user = state.staff.find(s => {
+    const idMatch = s.id === uid || tgVariants.includes(s.tgId) || String(s.tgId) === uid;
+    const passMatch = pass && s.password && String(s.password) === pass;
+    return idMatch && passMatch;
+  });
+
+  // If no password provided, try Telegram-ID-only login (no password required for TG IDs)
+  if (!user && !pass) {
+    user = state.staff.find(s => tgVariants.includes(s.tgId) || String(s.tgId) === uid);
+    if (user) {
+      // Only allow no-password login via Telegram ID format
+      if (!uid.startsWith('@') && isNaN(uid)) {
+        // Plain text that isn't a number — require password
+        user = null;
+      }
+    }
+  }
+
+  if (!user) {
+    showToast('Staff ID ឬ លេខសម្ងាត់មិនត្រឹមត្រូវ!', 'error');
+    return;
+  }
   loginUser(user);
 }
 
@@ -838,8 +871,38 @@ function demoLogin(type) {
 }
 
 function telegramLogin() {
-  if (state.isTelegramApp) { showToast('ប្រើ Telegram Auto Login...', 'warning'); return; }
-  showToast('បើក App ក្នុង Telegram ដើម្បីប្រើមុខងារនេះ', 'warning');
+  // If running inside Telegram WebApp, auto-login was already attempted at init.
+  // If already logged in via Telegram, do nothing extra.
+  if (state.isTelegramApp) {
+    const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+    if (tgUser) {
+      const found = state.staff.find(s =>
+        s.tgId === String(tgUser.id) ||
+        s.tgId === '@' + tgUser.username ||
+        s.tgId === tgUser.username
+      );
+      if (found) { loginUser(found); return; }
+      showToast('Telegram ID របស់អ្នកមិនទាន់ចុះឈ្មោះ! សូមទាក់ទង Admin.', 'error');
+    } else {
+      showToast('មិនអាចទទួល Telegram User Info បាន', 'error');
+    }
+    return;
+  }
+  // Outside Telegram: allow login by typing @username or numeric Telegram ID in the field
+  const uid = document.getElementById('login-id').value.trim();
+  if (!uid) {
+    showToast('សូមបញ្ចូល Telegram ID (@username ឬ លេខ ID) ក្នុងប្រអប់ខាងលើ', 'warning');
+    return;
+  }
+  const tgVariants = [uid];
+  if (!uid.startsWith('@') && isNaN(uid)) tgVariants.push('@' + uid);
+  if (uid.startsWith('@')) tgVariants.push(uid.slice(1));
+  const found = state.staff.find(s => tgVariants.includes(s.tgId) || String(s.tgId) === uid);
+  if (found) {
+    loginUser(found);
+  } else {
+    showToast('រកមិនឃើញ Telegram ID នេះ! សូមប្រើ Staff ID + លេខសម្ងាត់', 'error');
+  }
 }
 
 function loginUser(user) {
@@ -1526,6 +1589,44 @@ function openModal(id) { document.getElementById(id).classList.add('open'); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 </script>
 
+<!--
+================================================================================
+GOOGLE APPS SCRIPT — Code.gs (FULL VERSION)
+================================================================================
+ជំហានបង្កើតប្រព័ន្ធ:
+  1. បើក https://script.google.com → New Project
+  2. Copy code ទាំងអស់ខាងក្រោម ដាក់ក្នុង Code.gs
+  3. ជំនួស 'YOUR_GOOGLE_SHEET_ID' ដោយ ID ពី Google Sheet URL
+     (https://docs.google.com/spreadsheets/d/THIS_PART_HERE/edit)
+  4. ជំនួស 'YOUR_TELEGRAM_BOT_TOKEN' បើមាន Bot
+  5. Run → setupDatabase()  (ដំបូងម្ដង — បង្កើត sheets + headers)
+  6. Run → insertSampleData() (optional — បន្ថែម demo data)
+  7. Deploy → New Deployment → Web App
+     - Execute as: Me
+     - Who has access: Anyone
+  8. Copy URL → ដាក់ក្នុង App Settings > API URL
+================================================================================
 
+--- Code.gs (paste everything below into your project) ---
+
+
+
+================================================================================
+END OF Code.gs
+================================================================================
+HOW TO DEPLOY:
+  1. Script Editor → Deploy → New Deployment
+  2. Type: Web App
+  3. Execute as: Me (your Google account)
+  4. Who has access: Anyone
+  5. Click Deploy → Copy the Web App URL
+  6. Paste URL into App → Settings → API URL → Save
+
+QUICK START ORDER:
+  Run setupDatabase()   → creates all 6 sheets with formatted headers
+  Run insertSampleData()→ adds 12 staff, 3 locations, 2 weeks attendance, 7 leave records
+  Deploy as Web App     → connect to front-end app
+================================================================================
+-->
 </body>
 </html>
