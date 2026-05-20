@@ -656,6 +656,37 @@
 <!-- TOAST -->
 <div id="toast"></div>
 
+<!-- NOTIFICATION / RESULT MODAL -->
+<div class="modal-overlay" id="notify-modal" style="align-items:center;padding:20px">
+  <div style="background:white;border-radius:20px;padding:28px 24px;width:100%;max-width:340px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.25);animation:slideUp .3s ease;position:relative">
+    <div id="notify-icon" style="font-size:56px;margin-bottom:14px">✅</div>
+    <div id="notify-title" style="font-size:18px;font-weight:700;color:var(--text);margin-bottom:8px"></div>
+    <div id="notify-body" style="font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:22px"></div>
+    <button class="btn btn-primary btn-block" onclick="closeModal('notify-modal')" style="border-radius:12px">យល់ព្រម</button>
+  </div>
+</div>
+
+<!-- GPS PERMISSION ALERT MODAL -->
+<div class="modal-overlay" id="gps-alert-overlay" style="align-items:center;padding:20px">
+  <div style="background:white;border-radius:20px;padding:28px 24px;width:100%;max-width:360px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.25);animation:slideUp .3s ease">
+    <div style="font-size:52px;margin-bottom:16px">📍</div>
+    <div style="font-size:18px;font-weight:700;color:var(--text);margin-bottom:10px">ត្រូវការ GPS</div>
+    <div style="font-size:13px;color:var(--text2);margin-bottom:20px;line-height:1.6">
+      ប្រព័ន្ធត្រូវការទីតាំង GPS របស់អ្នក<br>ដើម្បីបញ្ជាក់ការស្កេនវត្តមាន។<br>
+      <span style="color:var(--danger);font-weight:600">សូមអនុញ្ញាតការចូលប្រើទីតាំង</span><br>នៅក្នុង browser/settings របស់អ្នក។
+    </div>
+    <div id="gps-alert-perm-note" style="display:none;background:rgba(230,57,70,.08);border:1.5px solid rgba(230,57,70,.2);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:12px;color:var(--danger);line-height:1.6">
+      🔒 GPS ត្រូវបាន <b>block</b> ។ សូមចូល <b>Settings → Browser → Location</b> ហើយអនុញ្ញាតដល់គេហទំព័រនេះ ។
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <button class="btn btn-primary btn-block" onclick="requestGPSAndScan()" id="gps-retry-btn">
+        📡 អនុញ្ញាត &amp; ស្កេន
+      </button>
+      <button class="btn btn-outline btn-block" onclick="closeGPSAlert()">បោះបង់</button>
+    </div>
+  </div>
+</div>
+
 <!-- ADD STAFF MODAL -->
 <div class="modal-overlay" id="staff-modal">
   <div class="modal-sheet" style="position:relative">
@@ -1030,6 +1061,7 @@ function showPage(page) {
   document.getElementById('nav-' + page)?.classList.add('active');
   state.currentPage = page;
   if (page === 'leaves') loadLeaves();
+  if (page === 'scan') restoreScanState();
   if (page === 'attendance') loadAttendance();
   if (page === 'staff') loadStaffList();
   if (page === 'reports') initReportPage();
@@ -1048,14 +1080,66 @@ function startClock() {
   update(); setInterval(update, 1000);
 }
 
-function getGPS() {
-  if (!navigator.geolocation) { document.getElementById('gps-info').textContent = '⚠️ GPS មិនអាចប្រើបាន'; return; }
-  navigator.geolocation.getCurrentPosition(pos => {
-    state.userGPS = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy };
-    document.getElementById('gps-info').textContent = `📍 ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)} (±${Math.round(pos.coords.accuracy)}m)`;
-  }, err => {
-    document.getElementById('gps-info').textContent = '⚠️ មិនអាចរកទីតាំងបាន';
-  }, { enableHighAccuracy: true, timeout: 10000 });
+// GPS permission state: 'unknown' | 'granted' | 'denied'
+let _gpsPermState = 'unknown';
+
+function getGPS(onSuccess) {
+  if (!navigator.geolocation) {
+    document.getElementById('gps-info').textContent = '⚠️ GPS មិនអាចប្រើបាន';
+    _gpsPermState = 'denied';
+    return;
+  }
+  document.getElementById('gps-info').textContent = '📡 រង់ចាំទីតាំង GPS...';
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      _gpsPermState = 'granted';
+      state.userGPS = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy };
+      document.getElementById('gps-info').textContent =
+        `📍 ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)} (±${Math.round(pos.coords.accuracy)}m)`;
+      if (typeof onSuccess === 'function') onSuccess();
+    },
+    err => {
+      state.userGPS = null;
+      if (err.code === err.PERMISSION_DENIED) {
+        _gpsPermState = 'denied';
+        document.getElementById('gps-info').textContent = '🔒 GPS ត្រូវបានបិទ — សូមអនុញ្ញាត';
+      } else if (err.code === err.POSITION_UNAVAILABLE) {
+        _gpsPermState = 'unknown';
+        document.getElementById('gps-info').textContent = '⚠️ GPS មិនអាចរកទីតាំងបាន';
+      } else {
+        _gpsPermState = 'unknown';
+        document.getElementById('gps-info').textContent = '⚠️ GPS Timeout — ព្យាយាមម្ដងទៀត';
+      }
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+  );
+}
+
+function showGPSAlert() {
+  // Show extra note if GPS is fully blocked (user previously denied)
+  const note = document.getElementById('gps-alert-perm-note');
+  const retryBtn = document.getElementById('gps-retry-btn');
+  if (_gpsPermState === 'denied') {
+    if (note) note.style.display = 'block';
+    if (retryBtn) retryBtn.textContent = '⚙️ បើក Settings GPS';
+  } else {
+    if (note) note.style.display = 'none';
+    if (retryBtn) retryBtn.textContent = '📡 អនុញ្ញាត & ស្កេន';
+  }
+  document.getElementById('gps-alert-overlay').classList.add('open');
+}
+
+function closeGPSAlert() {
+  document.getElementById('gps-alert-overlay').classList.remove('open');
+}
+
+function requestGPSAndScan() {
+  closeGPSAlert();
+  // Re-request GPS then retry scan
+  getGPS(() => {
+    // GPS granted — retry the scan automatically
+    doScan(_scanState);
+  });
 }
 
 // =====================================================================
@@ -1113,7 +1197,8 @@ function doScan(type) {
   // GPS + Branch location check — block scan if location is wrong branch
   if (state.locations.length > 0) {
     if (!state.userGPS) {
-      showToast('⚠️ សូមរង់ចាំ GPS ទើបស្កេនបាន!', 'warning');
+      // Show GPS permission alert with button to enable GPS
+      showGPSAlert();
       return;
     }
     // Only consider locations that belong to the user's own branch
@@ -1293,11 +1378,20 @@ function submitLeave() {
   state.leaves.push(leave);
   saveAll();
   apiRequest('leave', { action: 'submit', leave });
-  showToast('✅ ដាក់ស្នើបានជោគជ័យ!', 'success');
   clearLeaveForm();
   switchLeaveTab('history', document.querySelector('.tab-btn:nth-child(2)'));
   updateLeaveBadge();
   notifyApprovers(leave, chain);
+  // Show persistent notification modal
+  const approverNames = chain.map(id => state.staff.find(s => s.id === id)?.nameKm || id).join(', ');
+  showNotify(
+    '📤',
+    'ដាក់ស្នើបានជោគជ័យ!',
+    `ការស្នើសុំ <b>${leaveTypeLabel(leave.type)}</b><br>` +
+    `${leave.from} → ${leave.to} (<b>${leave.days} ថ្ងៃ</b>)<br><br>` +
+    `⏳ ស្ថានភាព: <b style="color:var(--warning)">រង់ចាំអនុម័ត</b><br>` +
+    (approverNames ? `👤 អ្នកអនុម័ត: <b>${approverNames}</b>` : '')
+  );
 }
 
 function clearLeaveForm() {
@@ -1398,8 +1492,29 @@ function processLeave(leaveId, decision) {
   saveAll();
   apiRequest('leave', { action: 'process', leaveId, decision, note, deciderId: uid });
   closeModal('approve-modal');
-  showToast(decision === 'approved' ? '✅ អនុម័តបានជោគជ័យ!' : '❌ បដិសេធបានជោគជ័យ!', decision === 'approved' ? 'success' : 'error');
   loadLeaves(); loadDashboard(); updateLeaveBadge();
+  // Show persistent notification modal
+  const reqStaff = state.staff.find(s => s.id === l.staffId);
+  if (decision === 'approved') {
+    showNotify(
+      '✅',
+      'អនុម័តបានជោគជ័យ!',
+      `ការស្នើសុំច្បាប់ <b>${leaveTypeLabel(l.type)}</b><br>` +
+      `របស់ <b>${reqStaff?.nameKm || l.staffId}</b><br>` +
+      `${l.from} → ${l.to} (<b>${l.days} ថ្ងៃ</b>)<br><br>` +
+      `<span style="color:var(--success);font-weight:700">✅ ត្រូវបានអនុម័ត</span>`
+    );
+  } else {
+    showNotify(
+      '❌',
+      'បដិសេធបានជោគជ័យ!',
+      `ការស្នើសុំច្បាប់ <b>${leaveTypeLabel(l.type)}</b><br>` +
+      `របស់ <b>${reqStaff?.nameKm || l.staffId}</b><br>` +
+      `${l.from} → ${l.to} (<b>${l.days} ថ្ងៃ</b>)<br><br>` +
+      `<span style="color:var(--danger);font-weight:700">❌ ត្រូវបានបដិសេធ</span>` +
+      (note ? `<br><br>📝 ចំណាំ: <i>${note}</i>` : '')
+    );
+  }
 }
 
 function updateLeaveBadge() {
@@ -1825,6 +1940,13 @@ function todayStr() { return new Date().toISOString().slice(0,10); }
 function leaveTypeLabel(t) { return { annual:'🌴 ប្រចាំឆ្នាំ', sick:'🏥 ឈឺ', personal:'👤 ផ្ទាល់ខ្លួន', maternity:'👶 សម្រាលកូន', special:'⭐ ពិសេស', unpaid:'💸 គ្មានប្រាក់' }[t] || t; }
 function statusLabel(s) { return { pending:'រង់ចាំ', approved:'អនុម័ត', rejected:'បដិសេធ' }[s] || s; }
 function randomColor() { const c = ['#0A3D62','#1565A0','#2196F3','#00C9A7','#F7A928','#E63946','#8E44AD','#16A085']; return c[Math.floor(Math.random()*c.length)]; }
+
+function showNotify(icon, title, body) {
+  document.getElementById('notify-icon').textContent = icon;
+  document.getElementById('notify-title').textContent = title;
+  document.getElementById('notify-body').innerHTML = body;
+  openModal('notify-modal');
+}
 
 function showToast(msg, type='') {
   const t = document.getElementById('toast'); t.textContent = msg; t.className = 'show ' + type;
